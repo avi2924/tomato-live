@@ -166,14 +166,19 @@ stateDiagram-v2
 
 ### Phase 6 — Dispatch Engine
 
-- [ ] Asynchronous order dispatch
-- [ ] Nearest available rider selection
-- [ ] Atomic capacity reservation
-- [ ] Rider offer generation
-- [ ] Offer acceptance
-- [ ] 30-second offer expiration
-- [ ] Automatic reassignment
-- [ ] Concurrent assignment protection
+- [x] Asynchronous order dispatch
+- [x] RabbitMQ integration
+- [x] Transactional outbox
+- [x] Nearest available rider selection
+- [x] Atomic capacity reservation
+- [x] Rider offer generation
+- [x] Offer acceptance
+- [x] 30-second offer expiration
+- [x] Automatic reassignment
+- [x] Concurrent assignment protection
+- [x] Capacity release after delivery
+- [x] Cancellation cleanup
+- [x] Dispatch integration tests
 
 ### Phase 7 — Real-Time Tracking
 
@@ -301,6 +306,40 @@ node test-riders.mjs
 
 See [Rider Location Documentation](backend/RIDERS.md)
 for implementation details.
+
+## Dispatch Engine
+
+Orders entering the READY state create a transactional outbox
+entry. A background publisher forwards due order IDs to RabbitMQ.
+
+Dispatch workers use Redis GEO to locate nearby online riders
+and PostgreSQL row-level locking to reserve rider capacity.
+
+### Dispatch Guarantees
+
+- One active offer per order.
+- One successful assignment per order.
+- Pending offers reserve rider capacity.
+- Offers expire after 30 seconds.
+- Late acceptance is rejected using database time.
+- Offline riders are excluded.
+- Delivery and cancellation release capacity.
+- Failed dispatch attempts are retried.
+
+### Running the Dispatch Simulator
+
+Start all infrastructure dependencies and the Spring Boot API.
+
+From the backend directory, run:
+
+```bash
+node --env-file=../.env test-dispatch.mjs
+```
+
+The simulator verifies nearest-rider selection, concurrent
+acceptance, capacity enforcement, timeout handling and reassignment.
+
+See [Dispatch Documentation](backend/DISPATCH.md) for details.
 
 ## Project Status
 
