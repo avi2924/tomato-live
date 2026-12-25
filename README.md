@@ -34,7 +34,7 @@ and provide customers with real-time delivery updates.
 | Geospatial Storage | Redis GEO |
 | Message Broker | RabbitMQ |
 | Real-time Communication | Server-Sent Events (SSE) |
-| AI Integration | Spring AI |
+| AI Integration | Groq API, GPT-OSS 20B, Function Calling |
 | Frontend | React, TypeScript, Tailwind CSS |
 | Build Tool | Maven |
 | Database Migrations | Flyway |
