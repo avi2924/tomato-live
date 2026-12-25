@@ -1,0 +1,442 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    16px "DM Sans Variable",
+    sans-serif;
+  color: #201f1e;
+  --red: #eb3329;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+.row,
+nav,
+.cats,
+.search,
+.qty,
+small,
+.line,
+.tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 650;
+  padding: 10px 14px;
+  border-radius: 30px;
+  transition: 0.18s;
+}
+button:hover {
+  background: #f6f4f1;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button svg.lucide {
+  width: 20px;
+  height: 20px;
+}
+header {
+  border-bottom: 1px solid #eeeae7;
+}
+nav,
+main {
+  width: min(1200px, 91%);
+  margin: auto;
+}
+nav {
+  height: 82px;
+  gap: 15px;
+}
+.brand {
+  font-size: 28px;
+  letter-spacing: -1.6px;
+  font-weight: 900;
+  padding: 0;
+  gap: 5px;
+}
+.brand span {
+  color: var(--red);
+  margin-left: -1px;
+}
+.place {
+  margin-left: 12px;
+}
+.space {
+  flex: 1;
+}
+.red,
+.primary,
+.qty button {
+  background: var(--red);
+  color: white;
+}
+.red:hover,
+.primary:hover,
+.qty button:hover {
+  background: #cc241c;
+}
+.red {
+  padding: 12px 21px;
+}
+b {
+  background: white;
+  color: var(--red);
+  border-radius: 20px;
+  min-width: 21px;
+  font-size: 13px;
+  line-height: 21px;
+}
+.avatar {
+  border: 1px solid #dedbd8;
+  padding: 11px;
+}
+.hero {
+  margin: 28px 0 0;
+  border-radius: 26px;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      90deg,
+      #21130f 3%,
+      #21130ff7 25%,
+      #21130f99 43%,
+      transparent 71%
+    ),
+    url("/1513104890138-7c749659a591.jpg") right 48%/78% auto no-repeat,
+    #21130f;
+  color: white;
+  padding: 40px 5%;
+}
+.tag {
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  font-weight: 800;
+}
+i {
+  display: block;
+  background: #ff473a;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+h1 {
+  font-size: clamp(44px, 5vw, 70px);
+  letter-spacing: -0.055em;
+  line-height: 1;
+  margin: 18px 0 12px;
+  font-weight: 850;
+}
+.hero p {
+  color: #f4e8e3;
+  font-size: 17px;
+  margin: 0 0 26px;
+}
+.hero button {
+  padding: 14px 24px;
+  gap: 14px;
+}
+#menu {
+  padding-top: 36px;
+}
+.row {
+  justify-content: space-between;
+}
+h2 {
+  font-size: 32px;
+  letter-spacing: -1.4px;
+  margin: 0;
+  font-weight: 800;
+}
+.search,
+form input {
+  background: #f8f8f8;
+  border-radius: 24px;
+  padding: 12px 18px;
+  width: 310px;
+  color: #6f6d6c;
+  gap: 10px;
+  border: 1px solid #eee;
+}
+.search input {
+  width: 100%;
+  border: none;
+  background: none;
+  outline: 0;
+  font-size: 15px;
+}
+.search:focus-within {
+  border-color: #999;
+}
+.cats {
+  gap: 12px;
+  overflow: auto;
+  padding: 21px 0 26px;
+  scrollbar-width: none;
+}
+.cats button {
+  padding: 12px 21px;
+  border: 1px solid #e8e6e3;
+}
+.cats .red {
+  border-color: transparent;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 23px;
+}
+.grid:empty:after {
+  content: "No dishes found. Try another category.";
+}
+article {
+  border-radius: 19px;
+  overflow: hidden;
+  border: 1px solid #ebe9e6;
+  box-shadow: 0 4px 15px #39220b08;
+}
+.photo {
+  position: relative;
+  aspect-ratio: 1.53;
+  overflow: hidden;
+}
+img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+small {
+  font-size: 14px;
+  color: #777;
+  gap: 5px;
+}
+.photo small {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  background: white;
+  padding: 5px 9px;
+  color: #222;
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.info {
+  padding: 16px 18px;
+}
+.info h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.info .row {
+  margin-top: 17px;
+}
+strong {
+  font-size: 20px;
+}
+.qty {
+  gap: 12px;
+}
+.qty button {
+  padding: 8px;
+  border-radius: 12px;
+}
+footer {
+  text-align: center;
+  color: #777;
+  padding: 50px 0;
+  font-size: 14px;
+}
+.shade,
+aside {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  background: #1f141164;
+}
+aside {
+  left: auto;
+  background: white;
+  width: min(440px, 100%);
+  padding: 28px;
+  overflow: auto;
+}
+aside h2 {
+  font-size: 26px;
+}
+aside > .row {
+  margin-bottom: 26px;
+}
+aside p {
+  color: #625d59;
+  line-height: 1.5;
+}
+.line {
+  width: 100%;
+  padding: 15px 0;
+  border-bottom: 1px solid #eee;
+  gap: 12px;
+}
+.line img {
+  height: 56px;
+  width: 56px;
+  border-radius: 10px;
+}
+.line .qty {
+  margin-left: auto;
+}
+.primary,
+form input {
+  margin: 16px 0;
+  width: 100%;
+  padding: 15px;
+  justify-content: center;
+}
+aside > button:not(.primary) {
+  border: 1px solid #ddd;
+  margin: 10px 0;
+}
+label {
+  display: block;
+  margin: 15px 0;
+}
+input {
+  accent-color: var(--red);
+}
+p[role="alert"] {
+  color: var(--red);
+}
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .wide {
+    display: none;
+  }
+  nav {
+    gap: 4px;
+  }
+  .place {
+    margin: 0;
+  }
+}
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  nav {
+    height: 98px;
+    position: relative;
+    padding-bottom: 32px;
+  }
+  .place {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .brand svg {
+    width: 30px;
+  }
+  .hero {
+    margin-top: 15px;
+    background-size: 100%, cover;
+    background-position:
+      center,
+      60% center;
+    padding: 30px 6%;
+  }
+  .hero p {
+    max-width: 220px;
+    font-size: 15px;
+  }
+  #menu > .row {
+    align-items: start;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .search {
+    width: 100%;
+  }
+  #menu {
+    padding-top: 25px;
+  }
+  h2 {
+    font-size: 26px;
+  }
+  .cats {
+    gap: 8px;
+    padding: 15px 0 20px;
+  }
+  .cats button {
+    padding: 10px 15px;
+  }
+  .info {
+    padding: 12px;
+  }
+  .info h3 {
+    font-size: 16px;
+  }
+  .info small {
+    font-size: 12px;
+  }
+  .photo {
+    aspect-ratio: 1.15;
+  }
+  .photo small {
+    right: 6px;
+    top: 6px;
+  }
+  nav button,
+  nav .red,
+  .avatar {
+    padding: 8px;
+  }
+  nav .red {
+    font-size: 13px;
+  }
+  .hero h1 {
+    font-size: clamp(32px, 9vw, 46px);
+  }
+}
+@media (max-width: 420px) {
+  .info small svg,
+  nav .red svg {
+    display: none;
+  }
+  .qty {
+    gap: 5px;
+  }
+  .qty button {
+    padding: 5px;
+  }
+  .info .row {
+    flex-wrap: wrap;
+  }
+  .info strong {
+    font-size: 16px;
+  }
+  .brand {
+    gap: 2px;
+  }
+  .info h3 {
+    min-height: 42px;
+  }
+}
