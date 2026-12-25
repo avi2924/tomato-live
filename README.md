@@ -142,19 +142,19 @@ stateDiagram-v2
 
 ### Phase 3 — Order Management
 
-- [ ] Order creation
-- [ ] Idempotency key support
-- [ ] Order state machine
-- [ ] Order cancellation
-- [ ] Order history
+- [x] Order creation
+- [x] Idempotency key support
+- [x] Order state machine
+- [x] Order cancellation
+- [x] Order history
 
 ### Phase 4 — Payment Processing
 
-- [ ] Payment webhook integration
-- [ ] HMAC-SHA256 signature verification
-- [ ] Replay protection
-- [ ] Payment amount validation
-- [ ] Payment-gated restaurant acceptance
+- [x] Payment webhook integration
+- [x] HMAC-SHA256 signature verification
+- [x] Replay protection
+- [x] Payment amount validation
+- [x] Payment-gated restaurant acceptance
 
 ### Phase 5 — Rider Management
 
@@ -267,6 +267,22 @@ cd tomato-live
 
 Service configuration and startup instructions will be added as
 implementation progresses.
+
+### Payment Webhook Testing
+
+Configure `WEBHOOK_SECRET` in the root `.env` file.
+
+Start the Spring Boot backend and run the mock payment provider
+from the backend directory.
+
+```bash
+node --env-file=../.env test-payment.mjs
+```
+
+The simulator verifies signature validation, replay protection,
+payment recording and restaurant acceptance.
+
+See [Payment Documentation](backend/PAYMENTS.md) for details.
 
 ## Project Status
 
