@@ -133,12 +133,12 @@ stateDiagram-v2
 
 ### Phase 2 — Authentication and Authorization
 
-- [ ] JWT authentication
-- [ ] Role-based access control
-- [ ] Customer, restaurant, rider and admin roles
-- [ ] Request validation
-- [ ] Global exception handling
-- [ ] Evaluation actor generation
+- [x] JWT authentication
+- [x] Role-based access control
+- [x] Customer, restaurant, rider and admin roles
+- [x] Request validation
+- [x] Global exception handling
+- [x] Evaluation actor generation
 
 ### Phase 3 — Order Management
 

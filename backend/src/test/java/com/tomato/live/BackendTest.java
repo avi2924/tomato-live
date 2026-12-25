@@ -9,10 +9,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "management.endpoint.health.show-components=always")
+@SpringBootTest(properties = {"ENABLE_EVAL=false", "JWT_SECRET=integration-only-0123456789abcdef0123456789", "management.endpoint.health.show-components=always"})
 @AutoConfigureMockMvc
 class BackendTest {
     @Autowired MockMvc mvc;
+    @Test void evaluationDisabled() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/eval/actors")
+            .contentType("application/json").content(AuthTest.SEED)).andExpect(status().isNotFound());
+    }
 
     @Test
     void dependenciesRespond() throws Exception {
