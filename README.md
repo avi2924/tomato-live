@@ -195,10 +195,10 @@ stateDiagram-v2
 
 ### Phase 8 — AI Support
 
-- [ ] AI-powered order assistance
-- [ ] Order data tool calling
-- [ ] Delay reason classification
-- [ ] Grounded response validation
+- [x] AI-powered order assistance
+- [x] Order data tool calling
+- [x] Delay reason classification
+- [x] Grounded response validation
 
 ### Phase 9 — Advanced Features
 
@@ -216,11 +216,13 @@ stateDiagram-v2
 
 ### Phase 11 — Testing and Deployment
 
-- [ ] Unit tests
-- [ ] Integration tests
-- [ ] Dispatch race-condition tests
-- [ ] Rider and order simulator
-- [ ] Performance testing
+- [x] Unit tests
+- [x] Integration tests
+- [x] Dispatch race-condition tests
+- [x] Rider and order simulator
+- [x] Performance testing
+- [x] Historical capacity verification
+- [x] Benchmark reports
 - [ ] CI/CD pipeline
 - [ ] Production deployment
 
@@ -394,6 +396,72 @@ node --env-file=../.env test-tracking.mjs
 
 See [Tracking Documentation](backend/TRACKING.md)
 for additional details.
+
+## Performance Benchmarks
+
+Tomato Live has been tested with concurrent order creation,
+signed payment webhooks, moving riders, asynchronous dispatch,
+offer acceptance, pickup and delivery workflows.
+
+### Measured Results
+
+| Metric | Standard | Evaluation |
+|---|---:|---:|
+| Orders | 200 | 300 |
+| Moving riders | 100 | 100 |
+| Rider capacity | 2 | 2 |
+| Successfully delivered | 200 | 300 |
+| Duplicate assignments | 0 | 0 |
+| Capacity violations | 0 | 0 |
+| Failed requests | 0 | 0 |
+| Assignment P50 | 1.477s | 1.261s |
+| Assignment P95 | 2.892s | 2.778s |
+| Assignment P99 | 3.290s | 4.412s |
+| Total execution time | 35.783s | 95.469s |
+| Success rate | 100% | 100% |
+
+### Testing Methodology
+
+- 100 independently moving riders.
+- GPS updates scheduled every five seconds.
+- Concurrent order creation.
+- HMAC-signed payment confirmation.
+- RabbitMQ-based asynchronous dispatch.
+- Rider offer polling and acceptance.
+- Accelerated pickup and delivery.
+- Historical PostgreSQL capacity verification.
+- Duplicate assignment detection.
+
+The evaluation profile completed 300 deliveries within
+the two-minute target.
+
+Results were measured in a Cloud development environment using
+paced arrivals, a shared restaurant pickup location and
+accelerated delivery timings. Performance varies by environment.
+
+### Running the Simulator
+
+Start the backend and infrastructure, then execute from the
+repository root.
+
+```bash
+node --env-file=.env simulator/run.mjs smoke
+node --env-file=.env simulator/run.mjs standard
+node --env-file=.env simulator/run.mjs evaluation
+```
+
+Compare generated reports:
+
+```bash
+node simulator/summary.mjs
+```
+
+### Reports
+
+- [Benchmark Results](simulator/BENCHMARK.md)
+- [Testing Methodology](simulator/README.md)
+- [Raw Benchmark Reports](simulator/results/)
+- [Database Correctness Audit](simulator/audit.sql)
 
 ## Project Status
 
