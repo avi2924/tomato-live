@@ -158,11 +158,11 @@ stateDiagram-v2
 
 ### Phase 5 — Rider Management
 
-- [ ] Rider location ingestion
-- [ ] Redis GEO integration
-- [ ] Nearest-rider search
-- [ ] Offline rider detection
-- [ ] Rider availability management
+- [x] Rider location ingestion
+- [x] Redis GEO integration
+- [x] Nearest-rider search
+- [x] Offline rider detection
+- [x] Rider availability management
 
 ### Phase 6 — Dispatch Engine
 
@@ -283,6 +283,24 @@ The simulator verifies signature validation, replay protection,
 payment recording and restaurant acceptance.
 
 See [Payment Documentation](backend/PAYMENTS.md) for details.
+
+## Rider Location Management
+
+Rider coordinates are stored in Redis using a geospatial index,
+a last-seen sorted set and a latest-position hash.
+
+Location updates use atomic Lua scripts. Riders become offline
+after 60 seconds of inactivity and are excluded from nearby
+rider searches.
+
+Run the location verification script from the backend directory.
+
+```bash
+node test-riders.mjs
+```
+
+See [Rider Location Documentation](backend/RIDERS.md)
+for implementation details.
 
 ## Project Status
 
