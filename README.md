@@ -182,10 +182,16 @@ stateDiagram-v2
 
 ### Phase 7 — Real-Time Tracking
 
-- [ ] Server-Sent Events
-- [ ] Live rider location updates
-- [ ] Dynamic ETA calculation
-- [ ] Order status notifications
+- [x] Server-Sent Events
+- [x] Customer ownership validation
+- [x] Live rider location updates
+- [x] Dynamic ETA calculation
+- [x] Order status notifications
+- [x] SSE connection heartbeats
+- [x] Reconnection support
+- [x] Offline rider handling
+- [x] Automatic stream cleanup
+- [x] End-to-end tracking simulation
 
 ### Phase 8 — AI Support
 
@@ -340,6 +346,54 @@ The simulator verifies nearest-rider selection, concurrent
 acceptance, capacity enforcement, timeout handling and reassignment.
 
 See [Dispatch Documentation](backend/DISPATCH.md) for details.
+
+## Real-Time Order Tracking
+
+Tomato Live uses Server-Sent Events (SSE) to stream order status,
+rider coordinates and dynamic delivery estimates to customers.
+
+### Endpoint
+
+```http
+GET /api/orders/{id}/track
+Authorization: Bearer <customer-token>
+Accept: text/event-stream
+```
+
+### Supported Events
+
+| Event | Description |
+|---|---|
+| snapshot | Current order state on connection |
+| order_status | Order lifecycle updates |
+| rider_location | Rider position, availability and ETA |
+
+### ETA Calculation
+
+Delivery estimates use the Haversine formula, a configurable
+design assumption of 25 km/h average speed, a road-distance
+multiplier and stage-specific operational buffers.
+
+### Tracking Features
+
+- Authenticated customer access
+- Shared tracking snapshots
+- Dynamic ETA recalculation
+- Offline rider detection
+- Connection heartbeats
+- Automatic cleanup
+- Reconnection with current state
+
+### Testing
+
+From the backend directory, run:
+
+```bash
+node --env-file=../.env test-tracking.mjs
+```
+
+See [Tracking Documentation](backend/TRACKING.md)
+for additional details.
 
 ## Project Status
 
