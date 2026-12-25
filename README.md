@@ -1,0 +1,282 @@
+# 🍅 Tomato Live
+
+A real-time food delivery and rider dispatch platform designed to handle
+high-frequency location updates, concurrent order assignments, live delivery
+tracking, and AI-powered customer support.
+
+## Overview
+
+Tomato Live is designed for a food delivery platform processing 50,000
+orders per day within a single city.
+
+The system aims to assign the nearest available rider when an order is
+ready, prevent duplicate assignments, enforce rider capacity limits,
+and provide customers with real-time delivery updates.
+
+## Engineering Goals
+
+- Prevent duplicate rider assignments under concurrent requests.
+- Enforce rider capacity at the database level.
+- Process order dispatch asynchronously through a message queue.
+- Support high-frequency rider location updates.
+- Provide real-time tracking with dynamic ETA calculations.
+- Ensure idempotent order creation and payment processing.
+- Generate AI-assisted responses grounded in actual order data.
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Language | Java 21 |
+| Backend | Spring Boot |
+| Security | Spring Security, JWT |
+| Database | PostgreSQL 16 |
+| Geospatial Storage | Redis GEO |
+| Message Broker | RabbitMQ |
+| Real-time Communication | Server-Sent Events (SSE) |
+| AI Integration | Spring AI |
+| Frontend | React, TypeScript, Tailwind CSS |
+| Build Tool | Maven |
+| Database Migrations | Flyway |
+| Containerization | Docker, Docker Compose |
+| Testing | JUnit 5, Mockito, Testcontainers |
+| API Documentation | OpenAPI, Swagger UI |
+| CI/CD | GitHub Actions |
+
+## System Architecture
+
+Tomato Live follows a modular, event-driven architecture with an
+asynchronous dispatch worker.
+
+```mermaid
+flowchart TD
+    Customer[Customer]
+    Restaurant[Restaurant]
+    Rider[Rider]
+    Admin[Admin]
+
+    Customer --> UI
+    Restaurant --> UI
+    Rider --> UI
+    Admin --> UI
+
+    UI[React Frontend] --> API[Spring Boot API]
+
+    API --> Auth[Authentication]
+    API --> Orders[Order Management]
+    API --> Payments[Payment Processing]
+    API --> Riders[Rider Management]
+    API --> Tracking[Live Tracking]
+    API --> AI[AI Support]
+
+    Auth --> DB[(PostgreSQL)]
+    Orders --> DB
+    Payments --> DB
+    Riders --> DB
+
+    Riders --> Redis[(Redis GEO)]
+    Orders --> Outbox[Transactional Outbox]
+    Outbox --> Queue[RabbitMQ]
+
+    Queue --> Worker[Dispatch Worker]
+    Worker --> Redis
+    Worker --> DB
+
+    Redis --> Tracking
+    Tracking -->|SSE| UI
+
+    AI --> Orders
+    AI --> Tracking
+```
+
+### Architectural Decisions
+
+- **PostgreSQL** provides transactional consistency for orders,
+  payments, rider capacity, and assignments.
+- **Redis GEO** supports efficient nearest-rider searches and
+  high-frequency location updates.
+- **RabbitMQ** decouples order processing from rider dispatch.
+- **Transactional Outbox** supports reliable event publication.
+- **Server-Sent Events** deliver live status and location updates.
+- **Database locking and constraints** protect against concurrent
+  assignment conflicts.
+
+## Order Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> PLACED
+    PLACED --> ACCEPTED: Payment confirmed and restaurant accepts
+    ACCEPTED --> READY: Food prepared
+    READY --> PICKED_UP: Assigned rider collects order
+    PICKED_UP --> DELIVERED: Delivery completed
+
+    PLACED --> CANCELLED
+    ACCEPTED --> CANCELLED
+    READY --> CANCELLED: Admin intervention
+
+    DELIVERED --> [*]
+    CANCELLED --> [*]
+```
+
+## Development Roadmap
+
+### Phase 1 — Project Foundation
+
+- [x] Initialize GitHub repository
+- [x] Set up Java development environment
+- [x] Configure Docker Desktop
+- [ ] Configure PostgreSQL, Redis and RabbitMQ
+- [ ] Initialize Spring Boot application
+- [ ] Configure database migrations
+- [ ] Configure API documentation
+
+### Phase 2 — Authentication and Authorization
+
+- [ ] JWT authentication
+- [ ] Role-based access control
+- [ ] Customer, restaurant, rider and admin roles
+- [ ] Request validation
+- [ ] Global exception handling
+- [ ] Evaluation actor generation
+
+### Phase 3 — Order Management
+
+- [ ] Order creation
+- [ ] Idempotency key support
+- [ ] Order state machine
+- [ ] Order cancellation
+- [ ] Order history
+
+### Phase 4 — Payment Processing
+
+- [ ] Payment webhook integration
+- [ ] HMAC-SHA256 signature verification
+- [ ] Replay protection
+- [ ] Payment amount validation
+- [ ] Payment-gated restaurant acceptance
+
+### Phase 5 — Rider Management
+
+- [ ] Rider location ingestion
+- [ ] Redis GEO integration
+- [ ] Nearest-rider search
+- [ ] Offline rider detection
+- [ ] Rider availability management
+
+### Phase 6 — Dispatch Engine
+
+- [ ] Asynchronous order dispatch
+- [ ] Nearest available rider selection
+- [ ] Atomic capacity reservation
+- [ ] Rider offer generation
+- [ ] Offer acceptance
+- [ ] 30-second offer expiration
+- [ ] Automatic reassignment
+- [ ] Concurrent assignment protection
+
+### Phase 7 — Real-Time Tracking
+
+- [ ] Server-Sent Events
+- [ ] Live rider location updates
+- [ ] Dynamic ETA calculation
+- [ ] Order status notifications
+
+### Phase 8 — AI Support
+
+- [ ] AI-powered order assistance
+- [ ] Order data tool calling
+- [ ] Delay reason classification
+- [ ] Grounded response validation
+
+### Phase 9 — Advanced Features
+
+- [ ] Multi-order batching
+- [ ] Surge-aware assignment
+- [ ] API rate limiting
+
+### Phase 10 — Frontend
+
+- [ ] Customer dashboard
+- [ ] Restaurant dashboard
+- [ ] Rider dashboard
+- [ ] Admin dashboard
+- [ ] Interactive delivery tracking map
+
+### Phase 11 — Testing and Deployment
+
+- [ ] Unit tests
+- [ ] Integration tests
+- [ ] Dispatch race-condition tests
+- [ ] Rider and order simulator
+- [ ] Performance testing
+- [ ] CI/CD pipeline
+- [ ] Production deployment
+
+## Planned API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a user |
+| POST | `/api/auth/login` | Authenticate a user |
+| POST | `/api/orders` | Create an order |
+| GET | `/api/orders/{id}` | Retrieve order details |
+| POST | `/api/orders/{id}/status` | Update order status |
+| POST | `/api/riders/{id}/location` | Update rider location |
+| GET | `/api/riders/{id}/offers` | Retrieve pending offers |
+| POST | `/api/riders/{id}/offers/{offerId}/accept` | Accept a delivery offer |
+| GET | `/api/orders/{id}/track` | Stream live tracking events |
+| POST | `/api/payments/webhook` | Process payment events |
+| POST | `/api/support/ask` | Request AI assistance |
+| POST | `/api/eval/actors` | Generate evaluation actors |
+| GET | `/docs` | Interactive API documentation |
+
+## Design Targets
+
+| Metric | Target |
+|---|---|
+| Daily order volume | 50,000 |
+| Concurrent simulation | 100 riders |
+| Simulation workload | 300 orders in 2 minutes |
+| Rider location frequency | Every 5 seconds |
+| Rider offline threshold | 60 seconds |
+| Offer expiration | 30 seconds |
+| Duplicate assignments | 0 |
+| Rider capacity violations | 0 |
+
+These are engineering targets. Benchmark results will be published
+after performance testing.
+
+## Prerequisites
+
+- Java Development Kit 21
+- Git
+- Docker Desktop
+- Docker Compose
+- Node.js LTS
+- VS Code or IntelliJ IDEA
+
+## Getting Started
+
+Clone the repository.
+
+```bash
+git clone https://github.com/avi2924/tomato-live.git
+cd tomato-live
+```
+
+Service configuration and startup instructions will be added as
+implementation progresses.
+
+## Project Status
+
+🚧 Active Development
+
+## Contributing
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) for development
+guidelines, branching conventions, and contribution instructions.
+
+## Author
+
+[avi2924](https://github.com/avi2924)
