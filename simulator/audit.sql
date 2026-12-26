@@ -26,6 +26,11 @@ SELECT json_build_object(
     'over_capacity',(SELECT count(DISTINCT rider_id) FROM loads WHERE active>capacity),
     'peak_active', (SELECT max(active) FROM loads),
     'assigned_riders',(SELECT count(DISTINCT rider_id) FROM loads),
+    'accepted_pairs',(SELECT count(*) FROM work w JOIN work companion
+        ON companion.order_id=w.paired_order_id AND companion.rider_id=w.rider_id
+        WHERE w.accepted_at IS NOT NULL AND companion.accepted_at IS NOT NULL
+          AND w.accepted_at<companion.finished AND companion.accepted_at<w.finished),
+    'surge_assignments',(SELECT count(*) FROM work WHERE surge AND accepted_at IS NOT NULL),
     'expired',(SELECT count(*) FROM work WHERE status='EXPIRED'),
     'live_offers',(SELECT count(*) FROM work WHERE status IN ('PENDING','ACCEPTED')),
     'outbox',(SELECT count(*) FROM dispatch_outbox d JOIN batch b ON d.order_id=b.id)

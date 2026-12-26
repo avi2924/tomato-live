@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "dispatch.enabled=false","tomato.location-prefix=dispatchtest:{${random.uuid}}"})
 class DispatchTest {
     @Autowired DispatchService worker;
+    @Autowired com.tomato.live.dispatch.DispatchController controller;
     @Autowired JdbcTemplate db;
     @Autowired RiderLocations locations;
     UUID rider,second,customer,restaurant;
@@ -103,5 +104,87 @@ class DispatchTest {
         worker.offer(id);
         worker.accept(second,pending(id));
         assertEquals(second,db.queryForObject("SELECT rider_id FROM orders WHERE id=?",UUID.class,id));
+    }
+
+    UUID destination(double delta) {
+        UUID id = order();
+        db.update("""
+            UPDATE orders SET request_body=jsonb_build_object('delivery',
+                jsonb_build_object('lat',?::float8,'lng',77)) WHERE id=?
+            """,lat+delta,id);
+        return id;
+    }
+
+    UUID assigned(UUID id) {
+        return db.queryForObject("SELECT rider_id FROM rider_offers WHERE order_id=? AND status='PENDING'",
+            UUID.class,id);
+    }
+
+    org.springframework.security.oauth2.jwt.Jwt token(UUID id) {
+        return org.springframework.security.oauth2.jwt.Jwt.withTokenValue("test").header("alg","none")
+            .subject(id.toString()).claim("role","RIDER").build();
+    }
+
+    @Test void samePickupOrdersHaveOnePrivateOrderedRoute() {
+        UUID far=destination(.012), near=destination(.01);
+        worker.offer(far);
+        worker.offer(near);
+        worker.accept(rider,pending(near));
+        assertEquals(List.of(),controller.route(rider,token(rider)).get("batches"));
+        worker.accept(rider,pending(far));
+        assertEquals(List.of(Map.of("restaurant_id",restaurant,"first_order_id",near,"second_order_id",far)),
+            controller.route(rider,token(rider)).get("batches"));
+        assertEquals(403,assertThrows(ResponseStatusException.class,
+            () -> controller.route(rider,token(second))).getStatusCode().value());
+        db.update("UPDATE orders SET status='CANCELLED' WHERE id=?",far);
+        assertEquals(List.of(),controller.route(rider,token(rider)).get("batches"));
+    }
+
+    @Test void incompatibleOrCollectedOrdersCannotBatch() {
+        UUID a=destination(.005);
+        worker.offer(a);
+        worker.accept(rider,pending(a));
+        locations.ping(second,lat+.004,77);
+        UUID opposite=destination(-.005);
+        worker.offer(opposite);
+        assertEquals(second,assigned(opposite));
+        db.update("UPDATE orders SET status='CANCELLED' WHERE id=?",opposite);
+        db.update("UPDATE orders SET status='PICKED_UP' WHERE id=?",a);
+        UUID next=destination(.006);
+        worker.offer(next);
+        assertEquals(second,assigned(next));
+    }
+
+    @Test void pressureChangesSelectionButCannotExceedCapacity() {
+        locations.ping(rider,lat+.003,77);
+        UUID a=destination(.01);
+        worker.offer(a);
+        worker.accept(rider,pending(a));
+        locations.ping(second,lat,77);
+        UUID normal=destination(.011);
+        worker.offer(normal);
+        assertEquals(second,assigned(normal));
+        db.update("UPDATE orders SET status='CANCELLED' WHERE id=?",normal);
+        UUID busy=destination(.011), waiting=destination(.012);
+        worker.offer(busy);
+        assertEquals(rider,assigned(busy));
+        assertTrue(db.queryForObject("SELECT surge FROM rider_offers WHERE order_id=?",Boolean.class,busy));
+        worker.offer(waiting);
+        assertEquals(second,assigned(waiting));
+        assertEquals(2,used());
+    }
+
+    @Test void onlyOneConcurrentCompanionWins() throws Exception {
+        UUID a=destination(.01);
+        worker.offer(a);
+        worker.accept(rider,pending(a));
+        List<Runnable> jobs=new ArrayList<>();
+        for (int i=0;i<10;i++) {
+            UUID b=destination(.011);
+            jobs.add(() -> worker.offer(b));
+        }
+        parallel(jobs);
+        assertEquals(2,used());
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM rider_offers WHERE paired_order_id=?",Integer.class,a));
     }
 }

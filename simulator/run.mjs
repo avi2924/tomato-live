@@ -5,9 +5,9 @@ import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 
-const profiles = {smoke:[10,10,5],standard:[200,100,20],evaluation:[300,100,10]};
+const profiles = {rush:[8,4,8],smoke:[10,10,5],standard:[200,100,20],evaluation:[300,100,10]};
 const profile = process.argv[2] ?? 'standard';
-assert(Object.hasOwn(profiles,profile),'Choose smoke, standard or evaluation');
+assert(Object.hasOwn(profiles,profile),'Choose rush, smoke, standard or evaluation');
 const [count,n,batch] = profiles[profile];
 const key=process.env.WEBHOOK_SECRET;
 assert(key,'Run node --env-file=.env simulator/run.mjs from the repository root');
@@ -40,7 +40,7 @@ function track(promise) {
 }
 const near={lat:15+Math.random()*30,lng:75};
 const {riders,customers,restaurants}=await api('seed','/eval/actors',null,{
-  riders:n,customers:count,restaurants:10,near,rider_capacity:2
+  riders:n,customers:count,restaurants:profile==="rush"?1:10,near,rider_capacity:2
 });
 assert.equal(riders.length,n);
 const path=r=>'/riders/'+r.id;
@@ -75,7 +75,7 @@ async function deliver(r,offer,item) {
   if(accepted.has(id)) duplicates++;
   accepted.add(id);
   record('readyToAssignment',now()-item.sent);
-  await sleep(1000);
+  await sleep(profile==="rush"?4000:1000);
   await change(id,r,'PICKED_UP');
   await sleep(5000);
   await change(id,r,'DELIVERED');
@@ -122,11 +122,12 @@ await Promise.all([...attempts]);
 let audit;
 try {
   const sql=readFileSync(new URL('audit.sql',import.meta.url),'utf8');
-  audit=JSON.parse(execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq','-v','ON_ERROR_STOP=1','-v','run='+run,'-U','tomato','-d','tomato'],{
+  audit=JSON.parse(execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq','-v','ON_ERROR_STOP=1','-v','run='+run,'-U','tomato','-d',process.env.SIMULATOR_DB ?? 'tomato'],{
     input:sql,encoding:'utf8',cwd:fileURLToPath(new URL('../',import.meta.url)),timeout:30000
   }));
 } catch { errors.push('Database audit failed'); }
-const pass=!errors.length && !duplicates && done.size===count && ready===count && accepted.size===count
+const bonusOk=profile!=="rush" || (audit?.accepted_pairs>0 && audit?.surge_assignments>0);
+const pass=bonusOk && !errors.length && !duplicates && done.size===count && ready===count && accepted.size===count
   && audit?.orders===count && audit.verified===count && !audit.duplicate_orders && !audit.over_capacity
   && !audit.live_offers && !audit.outbox && latestCreate<=120000 && elapsed<=120000;
 const report={profile,run,started,node:process.version,riders:n,capacity:2,requested:count,created:orders.size,ready,
