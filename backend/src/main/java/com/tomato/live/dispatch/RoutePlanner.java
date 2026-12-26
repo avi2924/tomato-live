@@ -49,20 +49,27 @@ class RoutePlanner {
     Ranking rank(Stop incoming, Point pickup, Map<UUID,Double> distances) {
         String ids = String.join(",", distances.keySet().stream().map(UUID::toString).toList());
         var rows = db.queryForList("""
+            WITH candidates AS (
+                SELECT a.id,a.capacity
+                FROM unnest(string_to_array(?,',')::uuid[]) r(id)
+                JOIN actors a ON a.id=r.id WHERE a.role='RIDER'
+            ), retries AS (
+                SELECT rider_id,max(expires_at) AS last_try FROM rider_offers
+                WHERE order_id=? AND status='EXPIRED' GROUP BY rider_id
+            ), workload AS (
+                SELECT f.rider_id,count(*) AS used,(array_agg(f.order_id))[1] AS order_id
+                FROM rider_offers f JOIN candidates c ON c.id=f.rider_id
+                WHERE f.status='ACCEPTED' OR (f.status='PENDING' AND f.expires_at>now())
+                GROUP BY f.rider_id
+            )
             SELECT a.id,h.last_try,o.id AS order_id,o.restaurant_id,o.status,
                 (o.request_body #>> '{delivery,lat}')::float8 AS dest_lat,
                 (o.request_body #>> '{delivery,lng}')::float8 AS dest_lng
-            FROM unnest(string_to_array(?,',')::uuid[]) r(id)
-            JOIN actors a ON a.id=r.id
-            LEFT JOIN LATERAL (SELECT max(expires_at) AS last_try FROM rider_offers
-                WHERE order_id=? AND rider_id=a.id AND status='EXPIRED') h ON true
-            LEFT JOIN LATERAL (
-                SELECT order_id,count(*) OVER () AS used FROM rider_offers
-                WHERE rider_id=a.id AND (status='ACCEPTED' OR (status='PENDING' AND expires_at>now()))
-                LIMIT 1
-            ) f ON true
-            LEFT JOIN orders o ON o.id=f.order_id
-            WHERE a.role='RIDER' AND (h.last_try IS NULL OR h.last_try<=now()-interval '2 seconds')
+            FROM candidates a
+            LEFT JOIN retries h ON h.rider_id=a.id
+            LEFT JOIN workload f ON f.rider_id=a.id
+            LEFT JOIN orders o ON o.id=f.order_id AND f.used=1
+            WHERE (h.last_try IS NULL OR h.last_try<=now()-interval '2 seconds')
                 AND coalesce(f.used,0)<least(a.capacity,2)
             """,ids,incoming.id);
         var choices = new ArrayList<Choice>();

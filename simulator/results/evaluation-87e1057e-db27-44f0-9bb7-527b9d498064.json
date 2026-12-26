@@ -1,0 +1,132 @@
+{
+  "profile": "evaluation",
+  "run": "87e1057e-db27-44f0-9bb7-527b9d498064",
+  "started": "2026-12-26T13:04:25.503Z",
+  "node": "v24.22.3",
+  "riders": 100,
+  "capacity": 2,
+  "requested": 300,
+  "created": 300,
+  "ready": 299,
+  "assigned": 298,
+  "delivered": 297,
+  "duplicates": 0,
+  "pings": 2686,
+  "lastCreateMs": 87726,
+  "elapsedMs": 151158,
+  "errors": 6,
+  "firstErrors": [
+    "The operation was aborted due to timeout",
+    "The operation was aborted due to timeout",
+    "The operation was aborted due to timeout",
+    "The operation was aborted due to timeout",
+    "The operation was aborted due to timeout"
+  ],
+  "audit": {
+    "orders": 300,
+    "verified": 298,
+    "duplicate_orders": 0,
+    "over_capacity": 0,
+    "peak_active": 2,
+    "assigned_riders": 64,
+    "accepted_pairs": 131,
+    "surge_assignments": 0,
+    "expired": 0,
+    "live_offers": 1,
+    "outbox": 0
+  },
+  "latencyMs": {
+    "seed": {
+      "samples": 1,
+      "p50": 933,
+      "p95": 933,
+      "p99": 933,
+      "max": 933
+    },
+    "ping": {
+      "samples": 2686,
+      "p50": 2031,
+      "p95": 8532,
+      "p99": 10619,
+      "max": 11137
+    },
+    "poll": {
+      "samples": 4290,
+      "p50": 1090,
+      "p95": 9595,
+      "p99": 11813,
+      "max": 15622
+    },
+    "create": {
+      "samples": 300,
+      "p50": 2371,
+      "p95": 11536,
+      "p99": 12127,
+      "max": 14464
+    },
+    "payment": {
+      "samples": 299,
+      "p50": 1190,
+      "p95": 9344,
+      "p99": 13340,
+      "max": 15662
+    },
+    "ACCEPTED": {
+      "samples": 299,
+      "p50": 933,
+      "p95": 9256,
+      "p99": 12410,
+      "max": 15760
+    },
+    "READY": {
+      "samples": 299,
+      "p50": 854,
+      "p95": 8429,
+      "p99": 11591,
+      "max": 11947
+    },
+    "readyToOffer": {
+      "samples": 299,
+      "p50": 18244,
+      "p95": 33662,
+      "p99": 36295,
+      "max": 36748
+    },
+    "accept": {
+      "samples": 298,
+      "p50": 428,
+      "p95": 6529,
+      "p99": 9335,
+      "max": 11768
+    },
+    "readyToAssignment": {
+      "samples": 298,
+      "p50": 18814,
+      "p95": 34506,
+      "p99": 37020,
+      "max": 37543
+    },
+    "PICKED_UP": {
+      "samples": 298,
+      "p50": 422,
+      "p95": 7065,
+      "p99": 11775,
+      "max": 12043
+    },
+    "DELIVERED": {
+      "samples": 297,
+      "p50": 814,
+      "p95": 9482,
+      "p99": 11667,
+      "max": 12306
+    },
+    "verify": {
+      "samples": 297,
+      "p50": 711,
+      "p95": 9005,
+      "p99": 11407,
+      "max": 11562
+    }
+  },
+  "pass": false
+}

@@ -187,4 +187,34 @@ class DispatchTest {
         assertEquals(2,used());
         assertEquals(1,db.queryForObject("SELECT count(*) FROM rider_offers WHERE paired_order_id=?",Integer.class,a));
     }
+
+    @Test void duplicateMessagesKeepOriginalOfferAndDeadline() {
+        UUID id=destination(.005);
+        worker.offer(id);
+        UUID offer=pending(id);
+        worker.offer(id);
+        assertEquals(offer,pending(id));
+        assertTrue(db.queryForObject("""
+            SELECT f.expires_at=d.due_at FROM dispatch_outbox d
+            JOIN rider_offers f ON f.order_id=d.order_id WHERE f.offer_id=?
+            """,Boolean.class,offer));
+        assertEquals(1,used());
+    }
+
+    @Test void fullRiderIsSkippedAndCompletedHistoryDoesNotConsumeCapacity() {
+        UUID first=destination(.005), next=destination(.006), third=destination(.007);
+        worker.offer(first);
+        worker.accept(rider,pending(first));
+        worker.offer(next);
+        locations.ping(second,lat+.008,77);
+        worker.offer(third);
+        assertEquals(second,assigned(third));
+        db.update("UPDATE orders SET status='DELIVERED' WHERE id=?",first);
+        UUID replacement=destination(.007);
+        worker.offer(replacement);
+        assertEquals(rider,assigned(replacement));
+        assertEquals(next,db.queryForObject(
+            "SELECT paired_order_id FROM rider_offers WHERE order_id=?",UUID.class,replacement));
+        assertEquals(2,used());
+    }
 }

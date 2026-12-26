@@ -549,3 +549,14 @@ Use a disposable development database. The simulator retains its test orders.
 
 AI usage log (12B–D) — Codex assisted with routing, surge ranking, migration,
 race tests, benchmark instrumentation and documentation.
+
+## Dispatch performance (Step 12E)
+
+Flyway V7 adds a partial covering index on pending and accepted offers. The
+worker groups nearby riders' active work and the current order's retry history.
+It still takes the rider lock and recounts work before creating a reservation.
+The offer deadline and outbox retry time come from the same INSERT statement.
+See [query measurements and simulator results](simulator/DISPATCH-PERFORMANCE.md).
+
+AI usage log — Codex assisted with query profiling, SQL changes, regression tests,
+benchmark execution and documentation for this step.
