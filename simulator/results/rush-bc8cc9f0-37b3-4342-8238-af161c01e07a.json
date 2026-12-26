@@ -1,0 +1,126 @@
+{
+  "profile": "rush",
+  "run": "bc8cc9f0-37b3-4342-8238-af161c01e07a",
+  "started": "2026-12-26T13:08:39.942Z",
+  "node": "v24.22.3",
+  "riders": 4,
+  "capacity": 2,
+  "requested": 8,
+  "created": 8,
+  "ready": 8,
+  "assigned": 8,
+  "delivered": 8,
+  "duplicates": 0,
+  "pings": 16,
+  "lastCreateMs": 1071,
+  "elapsedMs": 15187,
+  "errors": 0,
+  "firstErrors": [],
+  "audit": {
+    "orders": 8,
+    "verified": 8,
+    "duplicate_orders": 0,
+    "over_capacity": 0,
+    "peak_active": 2,
+    "assigned_riders": 4,
+    "accepted_pairs": 4,
+    "surge_assignments": 8,
+    "expired": 0,
+    "live_offers": 0,
+    "outbox": 0
+  },
+  "latencyMs": {
+    "seed": {
+      "samples": 1,
+      "p50": 2318,
+      "p95": 2318,
+      "p99": 2318,
+      "max": 2318
+    },
+    "ping": {
+      "samples": 16,
+      "p50": 207,
+      "p95": 590,
+      "p99": 590,
+      "max": 590
+    },
+    "poll": {
+      "samples": 41,
+      "p50": 144,
+      "p95": 458,
+      "p99": 544,
+      "max": 544
+    },
+    "create": {
+      "samples": 8,
+      "p50": 948,
+      "p95": 1067,
+      "p99": 1067,
+      "max": 1067
+    },
+    "payment": {
+      "samples": 8,
+      "p50": 239,
+      "p95": 422,
+      "p99": 422,
+      "max": 422
+    },
+    "ACCEPTED": {
+      "samples": 8,
+      "p50": 443,
+      "p95": 900,
+      "p99": 900,
+      "max": 900
+    },
+    "READY": {
+      "samples": 8,
+      "p50": 745,
+      "p95": 864,
+      "p99": 864,
+      "max": 864
+    },
+    "readyToOffer": {
+      "samples": 8,
+      "p50": 1784,
+      "p95": 3385,
+      "p99": 3385,
+      "max": 3385
+    },
+    "accept": {
+      "samples": 8,
+      "p50": 120,
+      "p95": 442,
+      "p99": 442,
+      "max": 442
+    },
+    "readyToAssignment": {
+      "samples": 8,
+      "p50": 1921,
+      "p95": 3593,
+      "p99": 3593,
+      "max": 3593
+    },
+    "PICKED_UP": {
+      "samples": 8,
+      "p50": 132,
+      "p95": 180,
+      "p99": 180,
+      "max": 180
+    },
+    "DELIVERED": {
+      "samples": 8,
+      "p50": 307,
+      "p95": 813,
+      "p99": 813,
+      "max": 813
+    },
+    "verify": {
+      "samples": 8,
+      "p50": 54,
+      "p95": 95,
+      "p99": 95,
+      "max": 95
+    }
+  },
+  "pass": true
+}

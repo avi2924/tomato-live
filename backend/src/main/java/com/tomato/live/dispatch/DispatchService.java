@@ -33,12 +33,16 @@ public class DispatchService {
             FOR UPDATE OF o
             """,order);
         if (rows.isEmpty()) return;
-        db.update("""
-            UPDATE rider_offers SET status='EXPIRED'
-            WHERE order_id=? AND status='PENDING' AND expires_at<=clock_timestamp()
-            """,order);
-        if (!db.queryForList("SELECT 1 FROM rider_offers WHERE order_id=? AND status='PENDING'",order).isEmpty())
-            return;
+        // Use one statement timestamp for both sides of the expiry boundary.
+        boolean pending = db.queryForObject("""
+            WITH expired AS (
+                UPDATE rider_offers SET status='EXPIRED'
+                WHERE order_id=? AND status='PENDING' AND expires_at<=statement_timestamp()
+            )
+            SELECT EXISTS (SELECT 1 FROM rider_offers WHERE order_id=? AND status='PENDING'
+                AND expires_at>statement_timestamp())
+            """,Boolean.class,order,order);
+        if (pending) return;
 
         var point = rows.getFirst();
         var candidates = locations.nearest((Double)point.get("lat"),(Double)point.get("lng"),5000,Integer.MAX_VALUE);
@@ -69,13 +73,13 @@ public class DispatchService {
                             UUID.class,active.getFirst()).isEmpty())) continue;
                 if (!locations.current(rider).online()) continue;
                 db.update("""
-                    INSERT INTO rider_offers(order_id,rider_id,paired_order_id,own_drop_first,surge)
-                    VALUES (?,?,?,?,?)
+                    WITH reservation AS (
+                        INSERT INTO rider_offers(order_id,rider_id,paired_order_id,own_drop_first,surge)
+                        VALUES (?,?,?,?,?) RETURNING order_id,expires_at
+                    )
+                    UPDATE dispatch_outbox d SET due_at=r.expires_at
+                    FROM reservation r WHERE d.order_id=r.order_id
                     """,order,rider,choice.partner(),choice.ownFirst(),ranking.surge());
-                db.update("""
-                    UPDATE dispatch_outbox SET due_at=(SELECT expires_at FROM rider_offers
-                        WHERE order_id=? AND status='PENDING') WHERE order_id=?
-                    """,order,order);
                 return;
             }
         }
