@@ -22,7 +22,7 @@ class Errors implements AuthenticationEntryPoint, AccessDeniedHandler {
         return Map.of("error", Map.of("code", code, "message", message));
     }
 
-    private void send(HttpServletResponse res, int code, String message) throws IOException {
+    void send(HttpServletResponse res, int code, String message) throws IOException {
         res.setStatus(code);
         res.setContentType("application/json");
         json.writeValue(res.getOutputStream(), body(code, message));

@@ -204,7 +204,7 @@ stateDiagram-v2
 
 - [ ] Multi-order batching
 - [ ] Surge-aware assignment
-- [ ] API rate limiting
+- [x] API rate limiting
 
 ### Phase 10 — Frontend
 
@@ -471,6 +471,41 @@ node simulator/summary.mjs
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for development
 guidelines, branching conventions, and contribution instructions.
+
+## Redis distributed rate limiting (Step 12A)
+
+Each application replica must use the same Redis database and configuration. Spring MVC
+charges a request after Spring Security and before body validation. Invalid payloads and
+idempotent retries consume quota. A rejected request never reaches the controller.
+
+| Requests | Identity | Requests per 60 seconds | Environment override |
+|---|---|---:|---|
+| POST login and registration combined | Remote IP | 30 | TOMATO_LIMITS_AUTH |
+| POST /api/orders | JWT subject | 600 | TOMATO_LIMITS_ORDERS |
+| POST /api/riders/{id}/location | JWT subject | 120 | TOMATO_LIMITS_LOCATION |
+| POST /api/support/ask | JWT subject | 15 | TOMATO_LIMITS_SUPPORT |
+| Remaining authenticated API calls combined, including offer polling and opening SSE streams | JWT subject | 1800 | TOMATO_LIMITS_GENERAL |
+
+Set TOMATO_LIMITS_SECONDS to change the window or TOMATO_LIMITS_ENABLED=false to
+disable the interceptor. Use positive integers for quotas and duration. Health checks,
+docs, payment webhooks, evaluation actor creation, preflight and individual SSE events
+are exempt. Keep the evaluation flag off outside evaluation. Configure trusted proxy
+handling at deployment if clients share a reverse proxy. The limiter uses the servlet
+remote address and never parses client-supplied forwarding headers itself.
+
+One Redis Lua script checks and increments a counter atomically. Its TTL starts with
+the first request and retries never extend it. Fixed windows use one expiring key per
+active identity and group, but allow bursts across a window boundary. A Redis data
+access failure logs a warning and allows the request through, so protection can lapse
+during outages. Endpoints that rely on Redis themselves still require it.
+
+On HTTP 429 the body is `{"error":{"code":429,"message":"Too many requests"}}`.
+Wait the number of seconds in Retry-After before retrying. Keep the same Idempotency-Key
+when retrying an order. To test with the Compose services running, from backend run
+`.\mvnw.cmd "-Dtest=RateLimitsTest" test` against a disposable development database.
+
+AI usage log (Step 12A) — Codex assisted with the interceptor, Lua script, integration
+tests and documentation.
 
 ## Author
 
