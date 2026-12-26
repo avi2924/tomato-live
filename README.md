@@ -202,8 +202,8 @@ stateDiagram-v2
 
 ### Phase 9 — Advanced Features
 
-- [ ] Multi-order batching
-- [ ] Surge-aware assignment
+- [x] Multi-order batching
+- [x] Surge-aware assignment
 - [x] API rate limiting
 
 ### Phase 10 — Frontend
@@ -510,3 +510,42 @@ tests and documentation.
 ## Author
 
 [avi2924](https://github.com/avi2924)
+
+## Two-order routing and surge dispatch
+
+The RabbitMQ worker uses Redis GEO for the nearest online candidates within 5 km.
+PostgreSQL owns reservation and acceptance state. The V6 Flyway migration records
+the companion order, drop sequence and surge decision on each new offer.
+
+* Two geocoded orders can share one pickup if both are READY at the same restaurant.
+  The nearer delivery comes first. The drops must be within 1.5 km and the extra
+  distance over the longer direct trip must fit both 600 m and 25% of that trip.
+  Distances use the same great-circle calculation as ETA. Delivery order is advice.
+  The status API does not block independent delivery or cancellation.
+* A rider can have at most two concurrent reservations, bounded by actor capacity.
+  Two orders lacking delivery coordinates retain independent capacity-based
+  assignment. They never produce a route. Mixed known and unknown routes cannot pair.
+* Demand counts paid READY orders at this restaurant without an assignment or
+  current offer. Supply counts eligible idle riders within 1 km. When demand exceeds
+  supply the maximum pickup distance preference for a compatible pair rises from
+  100 m to 500 m. Within the same retry priority, lowest adjusted distance wins.
+  This can favor a slightly farther shared pickup and preserve an idle rider.
+  The search radius, timeout, capacity and compatibility checks stay fixed.
+* Ranking is a snapshot. Under the rider lock the worker checks active reservations
+  again and locks the companion READY row without waiting. The outbox retries skipped
+  work. Each offer still expires after 30 seconds and is accepted separately.
+* GET /api/riders/{id}/offers/route with that rider's bearer token returns a
+  batches array. Each entry contains restaurant_id, first_order_id and second_order_id.
+  Only accepted active pairs are visible. When either finishes or is cancelled
+  the pair disappears. The existing offers endpoint and its shape are unchanged.
+  ETA remains per order and does not model time spent at the other door.
+
+From the repository root with the development stack and evaluation flag enabled,
+run `node --env-file=.env simulator/run.mjs rush` and then
+`node --env-file=.env simulator/run.mjs evaluation`. The rush profile sends eight
+orders to one restaurant with four riders and requires at least one overlapping
+accepted pair and one surge assignment. Both profiles audit assignments in SQL.
+Use a disposable development database. The simulator retains its test orders.
+
+AI usage log (12B–D) — Codex assisted with routing, surge ranking, migration,
+race tests, benchmark instrumentation and documentation.

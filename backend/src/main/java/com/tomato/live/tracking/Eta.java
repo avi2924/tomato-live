@@ -6,7 +6,7 @@ public final class Eta {
     private Eta() {}
     public record Point(double lat, double lng) {}
 
-    static double km(Point a, Point b) {
+    public static double km(Point a, Point b) {
         double h = pow(sin(toRadians(b.lat-a.lat)/2),2)
             + cos(toRadians(a.lat))*cos(toRadians(b.lat))*pow(sin(toRadians(b.lng-a.lng)/2),2);
         return 12742 * asin(sqrt(min(1,max(0,h))));

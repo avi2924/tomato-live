@@ -13,6 +13,7 @@ Set-Location backend
 From another terminal at the repository root choose a profile.
 
 ~~~powershell
+node --env-file=.env simulator/run.mjs rush
 node --env-file=.env simulator/run.mjs smoke
 node --env-file=.env simulator/run.mjs standard
 node --env-file=.env simulator/run.mjs evaluation
@@ -20,15 +21,18 @@ node --env-file=.env simulator/run.mjs evaluation
 
 | Profile | Orders | Moving riders | Arrival pattern |
 |---|---:|---:|---|
+| rush | 8 | 4 | One burst at a single restaurant |
 | smoke | 10 | 10 | 5 every 3 seconds |
 | standard | 200 | 100 | 20 every 3 seconds |
 | evaluation | 300 | 100 | 10 every 3 seconds |
 
-Each run seeds ten restaurant accounts at one randomized city center, one customer per order, and capacity two per rider. Riders move on synthetic circles around the restaurants. Their first location is seeded through HTTP. Subsequent pings are staggered and scheduled every five seconds. Polling for each rider runs every 1.5 seconds. A slow request delays that rider's next iteration.
+The rush profile uses one restaurant. The other profiles seed ten restaurant accounts at one randomized city center, one customer per order, and capacity two per rider. Riders move on synthetic circles around the restaurants. Their first location is seeded through HTTP. Subsequent pings are staggered and scheduled every five seconds. Polling for each rider runs every 1.5 seconds. A slow request delays that rider's next iteration.
+
+The rush profile requires both an accepted pair with overlapping assignment times and a surge assignment. The two audit counts can overlap. Surge is recorded at reservation time. Set SIMULATOR_DB only if the backend targets a different database on the Compose PostgreSQL service. Its default is tomato.
 
 ## Measurements
 
-The timer starts after actor creation and initial pings. Each burst creates orders concurrently, signs mock payments, then marks each order ACCEPTED and READY. The worker makes the dispatch decisions. Riders accept observed offers immediately, wait one second for pickup and five more for delivery. The script verifies the customer-visible final state. Travel is compressed for a throughput test. This is not a route realism or AI benchmark.
+The timer starts after actor creation and initial pings. Each burst creates orders concurrently, signs mock payments, then marks each order ACCEPTED and READY. The worker makes the dispatch decisions. Riders accept observed offers immediately, wait one second for pickup (four seconds in rush) and five more for delivery. The script verifies the customer-visible final state. Travel is compressed for a throughput test. This is not a route realism or AI benchmark.
 
 Reports appear under simulator/results with unique run IDs. No JWTs or webhook keys are stored. Times use the simulator's monotonic clock. Durations are in milliseconds. Percentiles use nearest rank over successful samples.
 
