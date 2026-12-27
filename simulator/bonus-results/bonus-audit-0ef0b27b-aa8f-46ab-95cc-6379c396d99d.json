@@ -1,0 +1,38 @@
+{
+  "run": "0ef0b27b-aa8f-46ab-95cc-6379c396d99d",
+  "audit": {
+    "orders": 4,
+    "verified": 4,
+    "duplicate_orders": 0,
+    "over_capacity": 0,
+    "peak_active": 2,
+    "assigned_riders": 3,
+    "accepted_pairs": 1,
+    "surge_assignments": 2,
+    "expired": 0,
+    "live_offers": 0,
+    "outbox": 0
+  },
+  "flags": [
+    {
+      "slot": "0-0",
+      "surge": false,
+      "partner": null
+    },
+    {
+      "slot": "0-1",
+      "surge": false,
+      "partner": null
+    },
+    {
+      "slot": "1-0",
+      "surge": true,
+      "partner": null
+    },
+    {
+      "slot": "1-1",
+      "surge": true,
+      "partner": "1-0"
+    }
+  ]
+}

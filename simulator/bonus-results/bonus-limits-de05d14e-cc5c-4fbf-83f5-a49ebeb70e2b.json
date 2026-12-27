@@ -1,0 +1,13 @@
+{
+  "run": "de05d14e-cc5c-4fbf-83f5-a49ebeb70e2b",
+  "origin": "https://tomato-live-api.duckdns.org",
+  "started": "2026-12-27T09:26:08.499Z",
+  "limits": {
+    "validated": 15,
+    "blockedAt": 16,
+    "status": 429,
+    "retryAfterSeconds": 47,
+    "isolated": true,
+    "recovered": true
+  }
+}
