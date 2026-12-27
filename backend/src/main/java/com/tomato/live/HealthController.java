@@ -16,6 +16,11 @@ public class HealthController {
 
     public record Summary(String status) {}
 
+    @GetMapping("/")
+    public ResponseEntity<Void> home() {
+        return ResponseEntity.status(302).location(java.net.URI.create("/docs")).build();
+    }
+
     @GetMapping("/api/health")
     public ResponseEntity<Summary> check() {
         Status status = health.health().getStatus();

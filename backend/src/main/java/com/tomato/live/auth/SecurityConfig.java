@@ -48,7 +48,7 @@ class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/payments/webhook").permitAll()
-                .requestMatchers("/docs", "/swagger-ui/**", "/v3/api-docs/**",
+                .requestMatchers("/", "/docs", "/swagger-ui/**", "/v3/api-docs/**",
                     "/api/health", "/actuator/health", "/api/auth/register",
                     "/api/auth/login", "/api/eval/actors", "/error").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

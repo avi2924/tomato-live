@@ -1,0 +1,79 @@
+name: tomato-vps
+x-base: &base
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: {max-size: "10m", max-file: "3"}
+services:
+  db:
+    <<: *base
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_DB: tomato
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tomato"]
+      interval: 5s
+      retries: 20
+  cache:
+    <<: *base
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+  queue:
+    <<: *base
+    image: rabbitmq:4-management-alpine
+    hostname: queue
+    environment:
+      RABBITMQ_DEFAULT_USER: tomato
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?required}
+      ERL_FLAGS: "+S 2:2"
+    volumes: [rabbit:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      retries: 18
+  api:
+    <<: *base
+    image: eclipse-temurin:21-jre-alpine
+    user: "10001:10001"
+    volumes:
+      - type: bind
+        source: ./api.jar
+        target: /app/api.jar
+        read_only: true
+        bind: {create_host_path: false}
+    command: ["java","-XX:ActiveProcessorCount=2","-Xmx768m","-XX:+ExitOnOutOfMemoryError","-jar","/app/api.jar"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/tomato
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      SPRING_DATA_REDIS_HOST: cache
+      SPRING_RABBITMQ_HOST: queue
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?required}
+      ENABLE_EVAL: "true"
+      JWT_SECRET: ${JWT_SECRET:?required}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?required}
+      GROQ_API_KEY: ${GROQ_API_KEY:?required}
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_TOMCAT_THREADS_MAX: "16"
+    depends_on:
+      db: {condition: service_healthy}
+      queue: {condition: service_healthy}
+      cache: {condition: service_healthy}
+  gateway:
+    <<: *base
+    image: caddy:2-alpine
+    command: ["caddy","reverse-proxy","--from","${SITE:?required}","--to","api:8080"]
+    ports: ["80:80","443:443"]
+    volumes: [certs:/data]
+    depends_on: [api]
+volumes:
+  pg: {}
+  rabbit: {}
+  redis: {}
+  certs: {}
