@@ -1,576 +1,222 @@
-# 🍅 Tomato Live
+# Tomato Live
 
-A real-time food delivery and rider dispatch platform designed to handle
-high-frequency location updates, concurrent order assignments, live delivery
-tracking, and AI-powered customer support.
+A food delivery backend that dispatches paid orders to nearby riders and streams delivery progress to customers. The contest deployment runs on AWS EC2 in Mumbai. Open Swagger to try the API without a frontend.
 
-## Overview
+**[Live API](https://tomato-live-api.duckdns.org)** · [Swagger UI](https://tomato-live-api.duckdns.org/docs) · [OpenAPI JSON](https://tomato-live-api.duckdns.org/v3/api-docs) · [Health](https://tomato-live-api.duckdns.org/api/health)
 
-Tomato Live is designed for a food delivery platform processing 50,000
-orders per day within a single city.
+**300 orders delivered in 95.281 seconds** with 100 moving riders. PostgreSQL verified all 300 deliveries with zero duplicate assignments and zero capacity violations. [Production report](simulator/results/evaluation-709481c4-48e4-4e80-a07d-255887e9ee35.json)
 
-The system aims to assign the nearest available rider when an order is
-ready, prevent duplicate assignments, enforce rider capacity limits,
-and provide customers with real-time delivery updates.
+[Test logins](#test-logins) · [Local setup](#run-locally) · [API contract](#feature-status-and-api-contract) · [Tests](#integration-tests) · [Bonus evidence](#bonus-features-and-evidence) · [AI usage](#ai-usage-log)
 
-## Engineering Goals
+## Try the live API
 
-- Prevent duplicate rider assignments under concurrent requests.
-- Enforce rider capacity at the database level.
-- Process order dispatch asynchronously through a message queue.
-- Support high-frequency rider location updates.
-- Provide real-time tracking with dynamic ETA calculations.
-- Ensure idempotent order creation and payment processing.
-- Generate AI-assisted responses grounded in actual order data.
+### Test logins
 
-## Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Language | Java 21 |
-| Backend | Spring Boot |
-| Security | Spring Security, JWT |
-| Database | PostgreSQL 16 |
-| Geospatial Storage | Redis GEO |
-| Message Broker | RabbitMQ |
-| Real-time Communication | Server-Sent Events (SSE) |
-| AI Integration | Groq API, GPT-OSS 20B, Function Calling |
-| Frontend | React, TypeScript, Tailwind CSS |
-| Build Tool | Maven |
-| Database Migrations | Flyway |
-| Containerization | Docker, Docker Compose |
-| Testing | JUnit 5, Mockito, Testcontainers |
-| API Documentation | OpenAPI, Swagger UI |
-| CI/CD | GitHub Actions |
-
-## System Architecture
-
-Tomato Live follows a modular, event-driven architecture with an
-asynchronous dispatch worker.
-
-```mermaid
-flowchart TD
-    Customer[Customer]
-    Restaurant[Restaurant]
-    Rider[Rider]
-    Admin[Admin]
-
-    Customer --> UI
-    Restaurant --> UI
-    Rider --> UI
-    Admin --> UI
-
-    UI[React Frontend] --> API[Spring Boot API]
-
-    API --> Auth[Authentication]
-    API --> Orders[Order Management]
-    API --> Payments[Payment Processing]
-    API --> Riders[Rider Management]
-    API --> Tracking[Live Tracking]
-    API --> AI[AI Support]
-
-    Auth --> DB[(PostgreSQL)]
-    Orders --> DB
-    Payments --> DB
-    Riders --> DB
-
-    Riders --> Redis[(Redis GEO)]
-    Orders --> Outbox[Transactional Outbox]
-    Outbox --> Queue[RabbitMQ]
-
-    Queue --> Worker[Dispatch Worker]
-    Worker --> Redis
-    Worker --> DB
-
-    Redis --> Tracking
-    Tracking -->|SSE| UI
-
-    AI --> Orders
-    AI --> Tracking
-```
-
-### Architectural Decisions
-
-- **PostgreSQL** provides transactional consistency for orders,
-  payments, rider capacity, and assignments.
-- **Redis GEO** supports efficient nearest-rider searches and
-  high-frequency location updates.
-- **RabbitMQ** decouples order processing from rider dispatch.
-- **Transactional Outbox** supports reliable event publication.
-- **Server-Sent Events** deliver live status and location updates.
-- **Database locking and constraints** protect against concurrent
-  assignment conflicts.
-
-## Order Lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> PLACED
-    PLACED --> ACCEPTED: Payment confirmed and restaurant accepts
-    ACCEPTED --> READY: Food prepared
-    READY --> PICKED_UP: Assigned rider collects order
-    PICKED_UP --> DELIVERED: Delivery completed
-
-    PLACED --> CANCELLED
-    ACCEPTED --> CANCELLED
-    READY --> CANCELLED: Admin intervention
-
-    DELIVERED --> [*]
-    CANCELLED --> [*]
-```
-
-## Development Roadmap
-
-### Phase 1 — Project Foundation
-
-- [x] Initialize GitHub repository
-- [x] Set up Java development environment
-- [x] Configure Docker Desktop
-- [x] Configure PostgreSQL, Redis and RabbitMQ
-- [x] Initialize Spring Boot application
-- [x] Configure database migrations
-- [x] Configure API documentation
-
-### Phase 2 — Authentication and Authorization
-
-- [x] JWT authentication
-- [x] Role-based access control
-- [x] Customer, restaurant, rider and admin roles
-- [x] Request validation
-- [x] Global exception handling
-- [x] Evaluation actor generation
-
-### Phase 3 — Order Management
-
-- [x] Order creation
-- [x] Idempotency key support
-- [x] Order state machine
-- [x] Order cancellation
-- [x] Order history
-
-### Phase 4 — Payment Processing
-
-- [x] Payment webhook integration
-- [x] HMAC-SHA256 signature verification
-- [x] Replay protection
-- [x] Payment amount validation
-- [x] Payment-gated restaurant acceptance
-
-### Phase 5 — Rider Management
-
-- [x] Rider location ingestion
-- [x] Redis GEO integration
-- [x] Nearest-rider search
-- [x] Offline rider detection
-- [x] Rider availability management
-
-### Phase 6 — Dispatch Engine
-
-- [x] Asynchronous order dispatch
-- [x] RabbitMQ integration
-- [x] Transactional outbox
-- [x] Nearest available rider selection
-- [x] Atomic capacity reservation
-- [x] Rider offer generation
-- [x] Offer acceptance
-- [x] 30-second offer expiration
-- [x] Automatic reassignment
-- [x] Concurrent assignment protection
-- [x] Capacity release after delivery
-- [x] Cancellation cleanup
-- [x] Dispatch integration tests
-
-### Phase 7 — Real-Time Tracking
-
-- [x] Server-Sent Events
-- [x] Customer ownership validation
-- [x] Live rider location updates
-- [x] Dynamic ETA calculation
-- [x] Order status notifications
-- [x] SSE connection heartbeats
-- [x] Reconnection support
-- [x] Offline rider handling
-- [x] Automatic stream cleanup
-- [x] End-to-end tracking simulation
-
-### Phase 8 — AI Support
-
-- [x] AI-powered order assistance
-- [x] Order data tool calling
-- [x] Delay reason classification
-- [x] Grounded response validation
-
-### Phase 9 — Advanced Features
-
-- [x] Multi-order batching
-- [x] Surge-aware assignment
-- [x] API rate limiting
-
-### Phase 10 — Frontend
-
-- [ ] Customer dashboard
-- [ ] Restaurant dashboard
-- [ ] Rider dashboard
-- [ ] Admin dashboard
-- [ ] Interactive delivery tracking map
-
-### Phase 11 — Testing and Deployment
-
-- [x] Unit tests
-- [x] Integration tests
-- [x] Dispatch race-condition tests
-- [x] Rider and order simulator
-- [x] Performance testing
-- [x] Historical capacity verification
-- [x] Benchmark reports
-- [ ] CI/CD pipeline
-- [ ] Production deployment
-
-## Planned API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/auth/register` | Register a user |
-| POST | `/api/auth/login` | Authenticate a user |
-| POST | `/api/orders` | Create an order |
-| GET | `/api/orders/{id}` | Retrieve order details |
-| POST | `/api/orders/{id}/status` | Update order status |
-| POST | `/api/riders/{id}/location` | Update rider location |
-| GET | `/api/riders/{id}/offers` | Retrieve pending offers |
-| POST | `/api/riders/{id}/offers/{offerId}/accept` | Accept a delivery offer |
-| GET | `/api/orders/{id}/track` | Stream live tracking events |
-| POST | `/api/payments/webhook` | Process payment events |
-| POST | `/api/support/ask` | Request AI assistance |
-| POST | `/api/eval/actors` | Generate evaluation actors |
-| GET | `/docs` | Interactive API documentation |
-
-## Design Targets
-
-| Metric | Target |
-|---|---|
-| Daily order volume | 50,000 |
-| Concurrent simulation | 100 riders |
-| Simulation workload | 300 orders in 2 minutes |
-| Rider location frequency | Every 5 seconds |
-| Rider offline threshold | 60 seconds |
-| Offer expiration | 30 seconds |
-| Duplicate assignments | 0 |
-| Rider capacity violations | 0 |
-
-These are engineering targets. Benchmark results will be published
-after performance testing.
-
-## Prerequisites
-
-- Java Development Kit 21
-- Git
-- Docker Desktop
-- Docker Compose
-- Node.js LTS
-- VS Code or IntelliJ IDEA
-
-## Getting Started
-
-Clone the repository.
-
-```bash
-git clone https://github.com/avi2924/tomato-live.git
-cd tomato-live
-```
-
-With Docker Desktop running, use JDK 21 and Node.js 22.9+ from the repository root.
-Run each command in PowerShell and stop if it fails.
+Create fresh test identities with `POST /api/eval/actors`. The contest instance enables this endpoint with `ENABLE_EVAL=true`. Use synthetic data only. Check `GET /api/health` for `{"status":"UP"}`. The following PowerShell example creates one customer, one restaurant and two riders. It verifies the customer login without printing any tokens.
 
 ```powershell
+$api = 'https://tomato-live-api.duckdns.org'
+$seed = '{"riders":2,"restaurants":1,"customers":1,"near":{"lat":12.9716,"lng":77.5946},"rider_capacity":2}'
+$actors = Invoke-RestMethod -Method Post -Uri "$api/api/eval/actors" -ContentType 'application/json' -Body $seed
+$customer = $actors.customers[0]
+$shop = $actors.restaurants[0]
+$rider = $actors.riders[0]
+$headers = @{ Authorization = "Bearer $($customer.token)" }
+Invoke-RestMethod -Uri "$api/api/auth/me" -Headers $headers
+```
+
+Each actor has `id` and `token`. Riders also have `capacity`. JWTs last 24 hours. In Swagger, run the same seed request and paste the desired actor's raw token into **Authorize**. Switch tokens when changing roles.
+
+| Role | Test access | What to try |
+|---|---|---|
+| Customer | `$customer.token` | Place, read and track an order or ask about it |
+| Restaurant | `$shop.token` | Accept paid orders and mark food ready |
+| Rider | `$rider.token` | Send GPS pings, poll offers and accept deliveries |
+| Admin | [Local provisioning](backend/AUTH.md) | `GET /api/admin/counts`, `GET /api/admin/riders/nearby` and delay reasons |
+
+Public registration creates customers only. For email/password access, post the same `email` and `password` fields to `POST /api/auth/register` and `POST /api/auth/login`. The evaluation endpoint never issues admin credentials.
+
+### Place an order and open the tracking stream
+
+Continue in the same PowerShell session. Reuse the same key and body to retry safely. Changing the body under that key returns HTTP 409.
+
+```powershell
+$headers['Idempotency-Key'] = [guid]::NewGuid().ToString()
+$body = @{
+    restaurant_id = $shop.id
+    total = 125
+    delivery = @{ lat = 12.977; lng = 77.601 }
+} | ConvertTo-Json -Depth 4 -Compress
+$order = Invoke-RestMethod -Method Post -Uri "$api/api/orders" -Headers $headers -ContentType 'application/json' -Body $body
+$order | Select-Object id, status, total
+curl.exe -N -H "Authorization: Bearer $($customer.token)" -H "Accept: text/event-stream" "$api/api/orders/$($order.id)/track"
+```
+
+Expect a `PLACED` snapshot. Press Ctrl+C to disconnect. This example leaves an unpaid test order. To cancel it, run the following in the same session.
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "$api/api/orders/$($order.id)/status" -Headers @{Authorization="Bearer $($customer.token)"} -ContentType 'application/json' -Body '{"status":"CANCELLED"}'
+```
+
+For a complete paid delivery including webhook signing, movement and live ETA, run the [local integration tests](#integration-tests).
+
+## Run locally
+
+Use Git, JDK 21, Docker Desktop with Compose v2 and Node.js 22.9 or newer. The Maven Wrapper downloads Maven. Start Docker Desktop and open a fresh PowerShell window so deployment environment variables cannot override local values.
+
+```powershell
+git clone https://github.com/avi2924/tomato-live.git
+Set-Location tomato-live
 node scripts/setup-local.mjs
+node --test scripts/setup-local.test.mjs
 docker compose up -d --wait
 Set-Location backend
 .\mvnw.cmd clean verify
 .\mvnw.cmd spring-boot:run
 ```
 
-Open [Swagger](http://localhost:8080/docs) and [health](http://localhost:8080/api/health).
-The setup script creates an ignored root `.env` for local development. It generates
-credentials for blank fields, enables evaluation actors for new installs and leaves
-Groq optional. Keep existing volume passwords. See [local configuration](backend/README.md)
-for the upgrade path and tests. Use synthetic data with evaluation enabled.
+Use a dedicated development database. Flyway applies migrations automatically. On Linux or macOS, use `sh mvnw` in place of `.\mvnw.cmd`. Check [local health](http://localhost:8080/api/health) for `{"status":"UP"}` and open [local Swagger](http://localhost:8080/docs). To repeat the PowerShell demo locally, set `$api` to `http://localhost:8080` before seeding actors.
 
-### Payment Webhook Testing
+### Environment
 
-Local setup generates a mock `WEBHOOK_SECRET` shared by the backend and payment script.
+The initializer reads [`.env.example`](.env.example) and creates a private root `.env`. Running it again preserves valid credentials. Keep this file out of Git. If reusing a database or broker volume, retain its original password.
 
-Start the Spring Boot backend and run the mock payment provider
-from the backend directory.
-
-```bash
-node --env-file=../.env test-payment.mjs
-```
-
-The simulator verifies signature validation, replay protection,
-payment recording and restaurant acceptance.
-
-See [Payment Documentation](backend/PAYMENTS.md) for details.
-
-## Rider Location Management
-
-Rider coordinates are stored in Redis using a geospatial index,
-a last-seen sorted set and a latest-position hash.
-
-Location updates use atomic Lua scripts. Riders become offline
-after 60 seconds of inactivity and are excluded from nearby
-rider searches.
-
-Run the location verification script from the backend directory.
-
-```bash
-node test-riders.mjs
-```
-
-See [Rider Location Documentation](backend/RIDERS.md)
-for implementation details.
-
-## Dispatch Engine
-
-Orders entering the READY state create a transactional outbox
-entry. A background publisher forwards due order IDs to RabbitMQ.
-
-Dispatch workers use Redis GEO to locate nearby online riders
-and PostgreSQL row-level locking to reserve rider capacity.
-
-### Dispatch Guarantees
-
-- One active offer per order.
-- One successful assignment per order.
-- Pending offers reserve rider capacity.
-- Offers expire after 30 seconds.
-- Late acceptance is rejected using database time.
-- Offline riders are excluded.
-- Delivery and cancellation release capacity.
-- Failed dispatch attempts are retried.
-
-### Running the Dispatch Simulator
-
-Start all infrastructure dependencies and the Spring Boot API.
-
-From the backend directory, run:
-
-```bash
-node --env-file=../.env test-dispatch.mjs
-```
-
-The simulator verifies nearest-rider selection, concurrent
-acceptance, capacity enforcement, timeout handling and reassignment.
-
-See [Dispatch Documentation](backend/DISPATCH.md) for details.
-
-## Real-Time Order Tracking
-
-Tomato Live uses Server-Sent Events (SSE) to stream order status,
-rider coordinates and dynamic delivery estimates to customers.
-
-### Endpoint
-
-```http
-GET /api/orders/{id}/track
-Authorization: Bearer <customer-token>
-Accept: text/event-stream
-```
-
-### Supported Events
-
-| Event | Description |
+| Setting | Local behaviour |
 |---|---|
-| snapshot | Current order state on connection |
-| order_status | Order lifecycle updates |
-| rider_location | Rider position, availability and ETA |
+| `POSTGRES_PASSWORD`, `RABBITMQ_DEFAULT_PASS` | Generated separately for Compose and Spring Boot |
+| `JWT_SECRET` | Random signing key, minimum 32 bytes |
+| `WEBHOOK_SECRET` | Generated mock signing key shared by the API and local tests. Configure the specified evaluator secret privately on the contest host |
+| `ENABLE_EVAL` | Defaults to true for new local setups. Disable outside testing and judging |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Blank key enables local routing. Set a private key and restart for Groq. Default model is `openai/gpt-oss-20b` |
 
-### ETA Calculation
+See [setup and upgrades](backend/README.md) for existing installations.
 
-Delivery estimates use the Haversine formula, a configurable
-design assumption of 25 km/h average speed, a road-distance
-multiplier and stage-specific operational buffers.
+## Feature status and API contract
 
-### Tracking Features
+All seven mandatory backend features, both testing requirements and three bonus features are implemented. The optional frontend is deferred. Use `Authorization: Bearer <JWT>` unless the endpoint has a separate authentication mechanism. Validation and authorization failures use `{"error":{"code":403,"message":"Access denied"}}` with the corresponding HTTP status.
 
-- Authenticated customer access
-- Shared tracking snapshots
-- Dynamic ETA recalculation
-- Offline rider detection
-- Connection heartbeats
-- Automatic cleanup
-- Reconnection with current state
+| Area | Endpoint or behaviour | Details |
+|---|---|---|
+| M1 · Auth | `POST /api/eval/actors`, `GET /api/auth/me`, role and ownership checks | [JWT and roles](backend/AUTH.md) |
+| M2 · Orders | `POST /api/orders` with `Idempotency-Key`, `GET /api/orders/{id}`, `POST /api/orders/{id}/status` | [Order schema](backend/ORDERS.md) |
+| M3 · Locations | `POST /api/riders/{id}/location` with `lat` and `lng` every five seconds. Read back with `GET /api/riders/{id}/location` | [Redis GEO](backend/RIDERS.md) |
+| M4 · Dispatch | `GET /api/riders/{id}/offers`, `POST /api/riders/{id}/offers/{offerId}/accept` | [Dispatch](backend/DISPATCH.md) |
+| M5 · Tracking | `GET /api/orders/{id}/track` with `Accept: text/event-stream` | [SSE and ETA](backend/TRACKING.md) |
+| M6 · Payments | `POST /api/payments/webhook` signed with `X-Signature` | [Payment contract](backend/PAYMENTS.md) |
+| M7 · Support | `POST /api/support/ask`, `GET /api/admin/orders/{id}/delay` | [Tools and delay classification](backend/SUPPORT.md) |
 
-### Testing
+### Order lifecycle
 
-From the backend directory, run:
-
-```bash
-node --env-file=../.env test-tracking.mjs
+```text
+PLACED → ACCEPTED → READY → PICKED_UP → DELIVERED
 ```
 
-See [Tracking Documentation](backend/TRACKING.md)
-for additional details.
+1. A customer supplies `restaurant_id` and either a positive `total` or priced `items`. Include `delivery.lat` and `delivery.lng` for ETA and route compatibility. The response includes `id`, `status` and `total`.
+2. The mock provider sends `{"id":"evt-1","type":"payment.succeeded","data":{"order_id":"<uuid>","amount":125}}`. Sign the exact bytes of `<unix_seconds>.<raw_body>` using HMAC-SHA256. Send `X-Signature: t=<unix_seconds>,v1=<hex>`. The API checks the amount, a five-minute timestamp window and replay protection.
+3. Payment leaves the order `PLACED`. Its restaurant sends `{"status":"ACCEPTED"}`, then `{"status":"READY"}`. A rider must ping to become available. Seeding alone does not put the rider online.
+4. The rider polls for `{"offers":[{"offer_id":"…","order_id":"…"}]}` and accepts within 30 seconds with an empty JSON object. The assigned rider updates the order to `PICKED_UP` and then `DELIVERED`.
+5. Cancellation is terminal. Customers can cancel while placed, restaurants while accepted, and admins up to and including ready.
 
-## Performance Benchmarks
+### Architecture and dispatch guarantees
 
-Tomato Live has been tested with concurrent order creation,
-signed payment webhooks, moving riders, asynchronous dispatch,
-offer acceptance, pickup and delivery workflows.
+```mermaid
+flowchart LR
+    Client[API client] -->|HTTPS| Caddy
+    Caddy -->|HTTP and SSE| API[Spring Boot API]
+    API --> DB[(PostgreSQL 16)]
+    DB -->|Due outbox rows| Publisher
+    Publisher --> Queue[RabbitMQ 4]
+    Queue --> Worker[Dispatch worker]
+    Worker -->|Lock and reserve| DB
+    Worker --> Redis[(Redis 7)]
+    API -->|Locations and limits| Redis
+    API -->|Tool selection| Groq
+```
 
-### Measured Results
+Spring Boot hosts the API, publisher and asynchronous worker in one Java 21 application. The [EC2 Compose configuration](vps/compose.yaml) also runs PostgreSQL, Redis, RabbitMQ and Caddy. Only Caddy publishes application ports. The deployment uses one EC2 host, so host failure affects every component.
 
-| Metric | Standard | Evaluation |
-|---|---:|---:|
-| Orders | 200 | 300 |
-| Moving riders | 100 | 100 |
-| Rider capacity | 2 | 2 |
-| Successfully delivered | 200 | 300 |
-| Duplicate assignments | 0 | 0 |
-| Capacity violations | 0 | 0 |
-| Failed requests | 0 | 0 |
-| Assignment P50 | 1.477s | 1.261s |
-| Assignment P95 | 2.892s | 2.778s |
-| Assignment P99 | 3.290s | 4.412s |
-| Total execution time | 35.783s | 95.469s |
-| Success rate | 100% | 100% |
+- **Double assignment.** A PostgreSQL trigger records dispatch work in the same transaction as `READY`. RabbitMQ consumers lock the order and candidate rider and recount active reservations. Partial unique indexes protect one live offer and one accepted assignment per order. Retried messages can safely revisit the order.
+- **Late acceptance.** An expired offer returns 409. The worker expires the reservation and retries another eligible rider within 5 km. An outbox lease lets work resume after a failed publish.
+- **Location scale.** Redis GEO handles movement and proximity searches. A timestamp cutoff excludes riders after 60 seconds of silence. Location pings avoid a PostgreSQL write for each movement.
+- **Tracking.** The owner or an admin receives a snapshot, status and location updates, and idle heartbeats. Reconnecting returns current state. ETA uses distance, a 1.3 road factor, 25 km/h and stage buffers. Missing destination or stale GPS can yield a null ETA. The estimate excludes live traffic and extra batch stops.
+- **Support.** Send `{"order_id":"<uuid>","question":"Why is my order late?"}`. After authorization, Groq selects `get_order_tracking`, `explain_delay` or `reject_out_of_scope`. Java supplies the caller and order ID, reads current evidence and renders the answer. The classifier can return `UNKNOWN`. Only the question and tool definitions go to Groq. Keep personal data out of questions.
 
-### Testing Methodology
+## Integration tests
 
-- 100 independently moving riders.
-- GPS updates scheduled every five seconds.
-- Concurrent order creation.
-- HMAC-signed payment confirmation.
-- RabbitMQ-based asynchronous dispatch.
-- Rider offer polling and acceptance.
-- Accelerated pickup and delivery.
-- Historical PostgreSQL capacity verification.
-- Duplicate assignment detection.
+Keep Spring Boot running. Open another PowerShell window in the repository root. Use a clean shell with no `TOMATO_API_URL` or `WEBHOOK_SECRET` override. The scripts create synthetic records.
 
-The evaluation profile completed 300 deliveries within
-the two-minute target.
+```powershell
+node --env-file=.env backend/test-dispatch.mjs
+node --env-file=.env backend/test-tracking.mjs
+```
 
-Results were measured in a Cloud development environment using
-paced arrivals, a shared restaurant pickup location and
-accelerated delivery timings. Performance varies by environment.
+The [dispatch test](backend/test-dispatch.mjs) races eight accepts for one offer, checks capacity release and waits for the 30-second expiry and reassignment. The [tracking test](backend/test-tracking.mjs) covers idempotency, payment signatures, authorization, dispatch, movement, offline recovery, support and terminal events. Add `--require-groq` to the tracking command to require live model selection with a configured key.
 
-### Running the Simulator
+### Simulator and database verification
 
-Start the backend and infrastructure, then execute from the
-repository root.
+Run one profile at a time from the root against a dedicated local database. The simulator leaves test data for inspection. The [SQL audit](simulator/audit.sql) scopes checks to the run ID and reconstructs overlapping assignments per rider.
 
-```bash
-node --env-file=.env simulator/run.mjs smoke
+```powershell
 node --env-file=.env simulator/run.mjs standard
 node --env-file=.env simulator/run.mjs evaluation
-```
-
-Compare generated reports:
-
-```bash
 node simulator/summary.mjs
 ```
 
-### Reports
+`standard` creates 200 orders and 100 moving riders. `evaluation` schedules 10 orders every three seconds until 300 orders have arrived. Riders ping every five seconds and poll for offers every 1.5 seconds. The simulator signs mock payments, accepts offers, simulates pickup and delivery, then checks final order ownership, status and payment.
 
-- [Benchmark Results](simulator/BENCHMARK.md)
-- [Testing Methodology](simulator/README.md)
-- [Raw Benchmark Reports](simulator/results/)
-- [Database Correctness Audit](simulator/audit.sql)
+### EC2 results · 27 December 2026
 
-## Project Status
+The simulator ran on a Windows client against the public HTTPS endpoint. The server was a single `c7i-flex.large` with 2 vCPUs and 4 GiB RAM. The clock started after actor creation and initial pings and ended after delivery verification. The subsequent read-only PostgreSQL audit ran over SSH.
 
-🚧 Active Development
+| Measurement | Observed |
+|---|---:|
+| Created / assigned / delivered / SQL verified | 300 / 300 / 300 / 300 |
+| Moving riders / riders assigned at least once | 100 / 30 |
+| GPS updates / offer polls | 2,000 / 6,352 |
+| Final create response / all deliveries verified | 87.107 s / 95.281 s |
+| READY to accepted assignment, P50 / P95 / P99 | 1.103 s / 1.742 s / 1.867 s |
+| Maximum observed assignment latency | 1.886 s |
+| Request errors / duplicate assignments / riders over capacity | 0 / 0 / 0 |
+| Outstanding offers / outbox rows | 0 / 0 |
 
-## Contributing
+Assignment latency includes network time and polling. The 120-second target applies to this synthetic workload. The run did not trigger batching or surge. Separate tests below cover both.
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) for development
-guidelines, branching conventions, and contribution instructions.
+[EC2 run](simulator/results/evaluation-709481c4-48e4-4e80-a07d-255887e9ee35.json) · [Simulator methodology](simulator/README.md) · [Earlier local performance work](simulator/DISPATCH-PERFORMANCE.md)
 
-## Redis distributed rate limiting (Step 12A)
+## Bonus features and evidence
 
-Each application replica must use the same Redis database and configuration. Spring MVC
-charges a request after Spring Security and before body validation. Invalid payloads and
-idempotent retries consume quota. A rejected request never reaches the controller.
+| Feature | Decision rule | Live observation |
+|---|---|---|
+| Two-order batching | Two READY orders at one restaurant can pair when their destinations are within 1.5 km and the detour is at most 600 m and 25% of the longer trip. Capacity is capped at two. | [SQL audit](simulator/bonus-results/bonus-audit-0ef0b27b-aa8f-46ab-95cc-6379c396d99d.json) verified one overlapping pair, four deliveries and no capacity violations. |
+| Surge-aware dispatch | When paid READY demand without an assignment or active offer exceeds idle supply within 1 km, the compatible-pair distance preference increases from 100 m to 500 m. | With a 250 m distance gap, the [normal case](simulator/bonus-results/bonus-dispatch-0ef0b27b-aa8f-46ab-95cc-6379c396d99d.json) used two riders and the surge case used one. |
+| Redis rate limiting | An atomic Lua operation counts requests by actor and route group. Login and registration share an IP quota. | [Support test](simulator/bonus-results/bonus-limits-de05d14e-cc5c-4fbf-83f5-a49ebeb70e2b.json) received 429 on request 16, a 47-second retry interval, independent access for another actor and recovery after expiry. |
 
-| Requests | Identity | Requests per 60 seconds | Environment override |
-|---|---|---:|---|
-| POST login and registration combined | Remote IP | 30 | TOMATO_LIMITS_AUTH |
-| POST /api/orders | JWT subject | 600 | TOMATO_LIMITS_ORDERS |
-| POST /api/riders/{id}/location | JWT subject | 120 | TOMATO_LIMITS_LOCATION |
-| POST /api/support/ask | JWT subject | 15 | TOMATO_LIMITS_SUPPORT |
-| Remaining authenticated API calls combined, including offer polling and opening SSE streams | JWT subject | 1800 | TOMATO_LIMITS_GENERAL |
+The rider can read the suggested drop sequence at `GET /api/riders/{id}/offers/route`. Orders without delivery coordinates cannot form a planned pair. See [controlled production tests](simulator/BONUS-LIVE.md) for the two distance scenarios.
 
-Set TOMATO_LIMITS_SECONDS to change the window or TOMATO_LIMITS_ENABLED=false to
-disable the interceptor. Use positive integers for quotas and duration. Health checks,
-docs, payment webhooks, evaluation actor creation, preflight and individual SSE events
-are exempt. Keep the evaluation flag off outside evaluation. Configure trusted proxy
-handling at deployment if clients share a reverse proxy. The limiter uses the servlet
-remote address and never parses client-supplied forwarding headers itself.
+<details>
+<summary>Rate limits and operational trade-offs</summary>
 
-One Redis Lua script checks and increments a counter atomically. Its TTL starts with
-the first request and retries never extend it. Fixed windows use one expiring key per
-active identity and group, but allow bursts across a window boundary. A Redis data
-access failure logs a warning and allows the request through, so protection can lapse
-during outages. Endpoints that rely on Redis themselves still require it.
+Default quotas use 60-second fixed windows. Set `TOMATO_LIMITS_SECONDS` to change the duration. Replicas need the same Redis database and policy. The deployment test used one application instance.
 
-On HTTP 429 the body is `{"error":{"code":429,"message":"Too many requests"}}`.
-Wait the number of seconds in Retry-After before retrying. Keep the same Idempotency-Key
-when retrying an order. To test with the Compose services running, from backend run
-`.\mvnw.cmd "-Dtest=RateLimitsTest" test` against a disposable development database.
+| Request group | Requests per window | Setting |
+|---|---:|---|
+| Login and registration combined | 30 per IP | `TOMATO_LIMITS_AUTH` |
+| Order creation | 600 per actor | `TOMATO_LIMITS_ORDERS` |
+| Location updates | 120 per actor | `TOMATO_LIMITS_LOCATION` |
+| Support questions | 15 per actor | `TOMATO_LIMITS_SUPPORT` |
+| Other authenticated requests including offer polls and SSE opens | 1,800 per actor | `TOMATO_LIMITS_GENERAL` |
 
-AI usage log (Step 12A) — Codex assisted with the interceptor, Lua script, integration
-tests and documentation.
+Quota checks precede body validation. Health, docs, evaluation actors, payment webhooks, preflight requests and individual SSE events are exempt. On 429, wait the `Retry-After` seconds and reuse the original idempotency key. Fixed windows permit short bursts around boundaries. The limiter logs Redis access failures and allows requests through. GPS-dependent operations still need Redis.
 
-## Author
+</details>
 
-[avi2924](https://github.com/avi2924)
+## AI usage log
 
-## Two-order routing and surge dispatch
+| Stage | Use |
+|---|---|
+| Development | ChatGPT and Codex assisted with implementation, including Redis Lua limits, route ranking, SQL migrations, concurrency tests and query optimization. |
+| Testing and deployment | Codex assisted with test scripts, Docker Compose, Caddy configuration, live checks, benchmark analysis and the repository audit. The EC2 database checks ran via the operator's SSH access. |
+| Documentation | AI assistance included setup instructions, PR descriptions, this README and walkthrough preparation. |
+| Runtime | Groq selects an allowed support tool. The backend owns authorization, data access, delay classification and response text. [Support design](backend/SUPPORT.md) documents local and fallback behaviour. |
 
-The RabbitMQ worker uses Redis GEO for the nearest online candidates within 5 km.
-PostgreSQL owns reservation and acceptance state. The V6 Flyway migration records
-the companion order, drop sequence and surge decision on each new offer.
-
-* Two geocoded orders can share one pickup if both are READY at the same restaurant.
-  The nearer delivery comes first. The drops must be within 1.5 km and the extra
-  distance over the longer direct trip must fit both 600 m and 25% of that trip.
-  Distances use the same great-circle calculation as ETA. Delivery order is advice.
-  The status API does not block independent delivery or cancellation.
-* A rider can have at most two concurrent reservations, bounded by actor capacity.
-  Two orders lacking delivery coordinates retain independent capacity-based
-  assignment. They never produce a route. Mixed known and unknown routes cannot pair.
-* Demand counts paid READY orders at this restaurant without an assignment or
-  current offer. Supply counts eligible idle riders within 1 km. When demand exceeds
-  supply the maximum pickup distance preference for a compatible pair rises from
-  100 m to 500 m. Within the same retry priority, lowest adjusted distance wins.
-  This can favor a slightly farther shared pickup and preserve an idle rider.
-  The search radius, timeout, capacity and compatibility checks stay fixed.
-* Ranking is a snapshot. Under the rider lock the worker checks active reservations
-  again and locks the companion READY row without waiting. The outbox retries skipped
-  work. Each offer still expires after 30 seconds and is accepted separately.
-* GET /api/riders/{id}/offers/route with that rider's bearer token returns a
-  batches array. Each entry contains restaurant_id, first_order_id and second_order_id.
-  Only accepted active pairs are visible. When either finishes or is cancelled
-  the pair disappears. The existing offers endpoint and its shape are unchanged.
-  ETA remains per order and does not model time spent at the other door.
-
-From the repository root with the development stack and evaluation flag enabled,
-run `node --env-file=.env simulator/run.mjs rush` and then
-`node --env-file=.env simulator/run.mjs evaluation`. The rush profile sends eight
-orders to one restaurant with four riders and requires at least one overlapping
-accepted pair and one surge assignment. Both profiles audit assignments in SQL.
-Use a disposable development database. The simulator retains its test orders.
-
-AI usage log (12B–D) — Codex assisted with routing, surge ranking, migration,
-race tests, benchmark instrumentation and documentation.
-
-## Dispatch performance (Step 12E)
-
-Flyway V7 adds a partial covering index on pending and accepted offers. The
-worker groups nearby riders' active work and the current order's retry history.
-It still takes the rider lock and recounts work before creating a reservation.
-The offer deadline and outbox retry time come from the same INSERT statement.
-See [query measurements and simulator results](simulator/DISPATCH-PERFORMANCE.md).
-
-AI usage log — Codex assisted with query profiling, SQL changes, regression tests,
-benchmark execution and documentation for this step.
+[avi2924](https://github.com/avi2924) · [Repository](https://github.com/avi2924/tomato-live) · [Contributing](CONTRIBUTING.md)
