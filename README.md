@@ -2,7 +2,7 @@
 
 A food delivery backend that dispatches paid orders to nearby riders and streams delivery progress to customers. The contest deployment runs on AWS EC2 in Mumbai. Open Swagger to try the API without a frontend.
 
-**[Live API](https://tomato-live-api.duckdns.org)** · [Swagger UI](https://tomato-live-api.duckdns.org/docs) · [OpenAPI JSON](https://tomato-live-api.duckdns.org/v3/api-docs) · [Health](https://tomato-live-api.duckdns.org/api/health)
+**[Live API](https://tomato-live-api.duckdns.org)** · **[Architecture & diagrams](ARCHITECTURE.md)** · [Swagger UI](https://tomato-live-api.duckdns.org/docs) · [OpenAPI JSON](https://tomato-live-api.duckdns.org/v3/api-docs) · [Health](https://tomato-live-api.duckdns.org/api/health)
 
 **300 orders delivered in 95.281 seconds** with 100 moving riders. PostgreSQL verified all 300 deliveries with zero duplicate assignments and zero capacity violations. [Production report](simulator/results/evaluation-709481c4-48e4-4e80-a07d-255887e9ee35.json)
 
@@ -52,7 +52,77 @@ $order | Select-Object id, status, total
 curl.exe -N -H "Authorization: Bearer $($customer.token)" -H "Accept: text/event-stream" "$api/api/orders/$($order.id)/track"
 ```
 
-Expect a `PLACED` snapshot. Press Ctrl+C to disconnect. This example leaves an unpaid test order. To cancel it, run the following in the same session.
+Expect a `PLACED` snapshot. Press Ctrl+C to disconnect. Keep the same PowerShell session open. The next two examples use this order before and after payment.
+
+### Ask why the order is late
+
+Before paying, ask as the customer who placed the order. The support tool can identify a pending payment even before a rider or ETA exists.
+
+```powershell
+$auth = @{ Authorization = "Bearer $($customer.token)" }
+$question = @{ order_id = $order.id; question = 'Why is my order late?' } | ConvertTo-Json -Compress
+$support = Invoke-RestMethod -Method Post -Uri "$api/api/support/ask" -Headers $auth -ContentType 'application/json' -Body $question
+$support | ConvertTo-Json -Depth 5
+```
+
+Example from the live API with the order ID replaced. A local instance without a Groq key returns `"mode": "local"`.
+
+```json
+{
+  "order_id": "00000000-0000-4000-8000-000000000001",
+  "status": "PLACED",
+  "payment_status": "PENDING",
+  "eta_minutes": null,
+  "delay_reason": "PAYMENT_PENDING",
+  "answer": "Your order was placed. Payment confirmation is pending. The restaurant can accept it once payment is confirmed.",
+  "tracking": {
+    "order_id": "00000000-0000-4000-8000-000000000001",
+    "status": "PLACED",
+    "rider_id": null,
+    "online": null,
+    "lat": null,
+    "lng": null,
+    "last_seen_ms": null,
+    "eta_seconds": null,
+    "eta_minutes": null
+  },
+  "tool": "explain_delay",
+  "mode": "groq"
+}
+```
+
+### Sign a mock payment in PowerShell
+
+Use a fresh unpaid `PLACED` order. At the hidden prompt, enter the evaluator webhook secret from the contest brief for the live instance, or the `WEBHOOK_SECRET` value from your ignored root `.env` for a local instance. Keep the key private. Only the signature goes to the API.
+
+```powershell
+$event = [ordered]@{
+    id = [guid]::NewGuid().ToString()
+    type = 'payment.succeeded'
+    data = [ordered]@{ order_id = $order.id; amount = $order.total }
+}
+$raw = $event | ConvertTo-Json -Depth 4 -Compress
+$utf8 = [System.Text.Encoding]::UTF8
+$secret = Read-Host 'Webhook signing secret' -AsSecureString
+$hmac = [System.Security.Cryptography.HMACSHA256]::new()
+try {
+    $hmac.Key = $utf8.GetBytes([System.Net.NetworkCredential]::new('', $secret).Password)
+    $timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $digest = $hmac.ComputeHash($utf8.GetBytes("$timestamp.$raw"))
+    $hex = [BitConverter]::ToString($digest).Replace('-', '').ToLowerInvariant()
+} finally {
+    $hmac.Dispose()
+    $secret.Dispose()
+}
+$signature = @{ 'X-Signature' = "t=$timestamp,v1=$hex" }
+Invoke-RestMethod -Method Post -Uri "$api/api/payments/webhook" -Headers $signature -ContentType 'application/json' -Body ($utf8.GetBytes($raw))
+```
+
+Expect HTTP 200 with the same `order_id` and `payment_status` set to `PAID`. The order stays `PLACED` until the restaurant accepts it. The script serializes the JSON once so the signed bytes match the submitted body. A changed body fails signature verification (401). Replaying a valid payment within the time window returns 409. See the [webhook contract](backend/PAYMENTS.md).
+
+### Clean up the example
+
+The customer can cancel the order while it remains `PLACED`, even if you skipped the support or payment example. This mock flow does not issue a refund.
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "$api/api/orders/$($order.id)/status" -Headers @{Authorization="Bearer $($customer.token)"} -ContentType 'application/json' -Body '{"status":"CANCELLED"}'
