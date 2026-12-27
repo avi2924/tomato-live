@@ -1,6 +1,6 @@
 # Authentication
 
-From backend run setup-auth.ps1 once for local development. It adds JWT_SECRET and ENABLE_EVAL=true to the ignored root .env if missing. For normal deployments supply a random JWT_SECRET (at least 32 bytes) and leave ENABLE_EVAL false. The public seed endpoint is intended only for an isolated evaluator instance.
+From the repository root run `node scripts/setup-local.mjs` or `.\backend\setup-auth.ps1` for local development. See [local settings](README.md#local-settings) for key generation and upgrades. For normal deployments supply a random JWT_SECRET (at least 32 bytes) and leave ENABLE_EVAL false. The public seed endpoint is intended only for an isolated evaluator instance.
 
 Run .\mvnw.cmd test then .\mvnw.cmd spring-boot:run with Compose running. The tests set their own keys and roll back actor inserts. Use /docs to try the endpoints. Paste the raw JWT into Authorize. Bearer tokens expire after 24 hours. Changing a role requires a new login and old tokens keep their claims until expiry.
 
