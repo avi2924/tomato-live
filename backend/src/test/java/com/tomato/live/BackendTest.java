@@ -29,6 +29,13 @@ class BackendTest {
     }
 
     @Test
+    void publicOriginOpensDocsAndOrdersStayPrivate() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isFound()).andExpect(redirectedUrl("/docs"));
+        mvc.perform(get("/api/orders/" + java.util.UUID.randomUUID()))
+            .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.error.code").value(401));
+    }
+
+    @Test
     void docsExposeHealth() throws Exception {
         mvc.perform(get("/docs")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
