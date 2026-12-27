@@ -278,12 +278,26 @@ git clone https://github.com/avi2924/tomato-live.git
 cd tomato-live
 ```
 
-Service configuration and startup instructions will be added as
-implementation progresses.
+With Docker Desktop running, use JDK 21 and Node.js 22.9+ from the repository root.
+Run each command in PowerShell and stop if it fails.
+
+```powershell
+node scripts/setup-local.mjs
+docker compose up -d --wait
+Set-Location backend
+.\mvnw.cmd clean verify
+.\mvnw.cmd spring-boot:run
+```
+
+Open [Swagger](http://localhost:8080/docs) and [health](http://localhost:8080/api/health).
+The setup script creates an ignored root `.env` for local development. It generates
+credentials for blank fields, enables evaluation actors for new installs and leaves
+Groq optional. Keep existing volume passwords. See [local configuration](backend/README.md)
+for the upgrade path and tests. Use synthetic data with evaluation enabled.
 
 ### Payment Webhook Testing
 
-Configure `WEBHOOK_SECRET` in the root `.env` file.
+Local setup generates a mock `WEBHOOK_SECRET` shared by the backend and payment script.
 
 Start the Spring Boot backend and run the mock payment provider
 from the backend directory.
