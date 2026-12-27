@@ -1,0 +1,127 @@
+{
+  "origin": "https://tomato-live-api.duckdns.org",
+  "profile": "evaluation",
+  "run": "d63e7730-5059-4d6e-b6d8-963845cd7964",
+  "started": "2026-12-27T09:15:45.448Z",
+  "node": "v26.15.1",
+  "riders": 100,
+  "capacity": 2,
+  "requested": 300,
+  "created": 300,
+  "ready": 300,
+  "assigned": 300,
+  "delivered": 300,
+  "duplicates": 0,
+  "pings": 2000,
+  "lastCreateMs": 87109,
+  "elapsedMs": 95061,
+  "errors": 0,
+  "firstErrors": [],
+  "audit": {
+    "orders": 300,
+    "verified": 300,
+    "duplicate_orders": 0,
+    "over_capacity": 0,
+    "peak_active": 1,
+    "assigned_riders": 36,
+    "accepted_pairs": 0,
+    "surge_assignments": 0,
+    "expired": 0,
+    "live_offers": 0,
+    "outbox": 0
+  },
+  "latencyMs": {
+    "seed": {
+      "samples": 1,
+      "p50": 374,
+      "p95": 374,
+      "p99": 374,
+      "max": 374
+    },
+    "ping": {
+      "samples": 2000,
+      "p50": 68,
+      "p95": 88,
+      "p99": 105,
+      "max": 135
+    },
+    "poll": {
+      "samples": 6337,
+      "p50": 69,
+      "p95": 85,
+      "p99": 100,
+      "max": 154
+    },
+    "create": {
+      "samples": 300,
+      "p50": 92,
+      "p95": 127,
+      "p99": 157,
+      "max": 162
+    },
+    "payment": {
+      "samples": 300,
+      "p50": 74,
+      "p95": 94,
+      "p99": 101,
+      "max": 106
+    },
+    "ACCEPTED": {
+      "samples": 300,
+      "p50": 76,
+      "p95": 101,
+      "p99": 113,
+      "max": 120
+    },
+    "READY": {
+      "samples": 300,
+      "p50": 76,
+      "p95": 99,
+      "p99": 114,
+      "max": 121
+    },
+    "readyToOffer": {
+      "samples": 300,
+      "p50": 973,
+      "p95": 1651,
+      "p99": 1758,
+      "max": 1855
+    },
+    "accept": {
+      "samples": 300,
+      "p50": 70,
+      "p95": 88,
+      "p99": 96,
+      "max": 106
+    },
+    "readyToAssignment": {
+      "samples": 300,
+      "p50": 1036,
+      "p95": 1730,
+      "p99": 1825,
+      "max": 1937
+    },
+    "PICKED_UP": {
+      "samples": 300,
+      "p50": 75,
+      "p95": 89,
+      "p99": 118,
+      "max": 156
+    },
+    "DELIVERED": {
+      "samples": 300,
+      "p50": 73,
+      "p95": 87,
+      "p99": 98,
+      "max": 120
+    },
+    "verify": {
+      "samples": 300,
+      "p50": 67,
+      "p95": 83,
+      "p99": 92,
+      "max": 95
+    }
+  },
+  "pass": true
+}

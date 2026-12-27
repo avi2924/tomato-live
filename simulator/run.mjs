@@ -1,3 +1,4 @@
+import {isIPv4} from 'node:net';
 import {createHmac, randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {execFileSync} from 'node:child_process';
@@ -9,6 +10,24 @@ const profiles = {rush:[8,4,8],smoke:[10,10,5],standard:[200,100,20],evaluation:
 const profile = process.argv[2] ?? 'standard';
 assert(Object.hasOwn(profiles,profile),'Choose rush, smoke, standard or evaluation');
 const [count,n,batch] = profiles[profile];
+const production=process.argv[3]==='--ec2';
+const origin=production?'https://tomato-live-api.duckdns.org':'http://127.0.0.1:8080';
+const sshKey=process.env.TOMATO_SSH_KEY;
+const target=process.env.TOMATO_EC2_IP;
+function remote(command,input) {
+  return execFileSync('ssh',['-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
+    '-o','ConnectTimeout=10','-i',sshKey,'ubuntu@'+target,
+    'cd /opt/tomato-live && '+command],{input,encoding:'utf8',timeout:30000});
+}
+if(production) {
+  assert(profile==='evaluation' && sshKey,'Use evaluation --ec2 with TOMATO_SSH_KEY');
+  assert.equal(isIPv4(target),true,'Set TOMATO_EC2_IP to the SSH host IPv4 address');
+  const probe=remote('docker compose exec -T db psql -XAtq -v ON_ERROR_STOP=1 -U tomato -d tomato',
+    'SELECT count(*) FROM orders WHERE false;');
+  assert.equal(probe.trim(),'0','SSH database preflight failed');
+  const health=await fetch(origin+'/api/health',{redirect:'error',signal:AbortSignal.timeout(15000)});
+  assert(health.ok && (await health.json()).status==='UP','Production health check failed');
+}
 const key=process.env.WEBHOOK_SECRET;
 assert(key,'Run node --env-file=.env simulator/run.mjs from the repository root');
 const run=randomUUID(), started=new Date().toISOString(), now=()=>performance.now();
@@ -25,12 +44,12 @@ async function api(label,path,user,body,headers={}) {
   const start=now();
   if(user) headers.Authorization='Bearer '+user.token;
   headers['Content-Type']='application/json';
-  const r=await fetch('http://127.0.0.1:8080/api'+path,{
+  const r=await fetch(origin+'/api'+path,{redirect:'error',
     method:body===undefined?'GET':'POST',headers,signal:AbortSignal.timeout(15000),
     body:typeof body==='string'?body:JSON.stringify(body)
   });
+  if(!r.ok) { await r.body?.cancel(); throw Error(label+' HTTP '+r.status); }
   const data=await r.json();
-  if(!r.ok) throw Error(label+' HTTP '+r.status);
   record(label,now()-start);
   return data;
 }
@@ -110,6 +129,7 @@ riders.forEach((r,i)=>{
 });
 const progress=setInterval(()=>console.log({created:orders.size,ready,assigned:accepted.size,delivered:done.size,errors:errors.length}),10000);
 for(let i=0;i<count;i+=batch) {
+  if(production && errors.length>=30) break;
   await sleep(Math.max(0,start+3000*i/batch-now()));
   for(let j=i;j<Math.min(count,i+batch);j++) track(create(j));
 }
@@ -122,15 +142,18 @@ await Promise.all([...attempts]);
 let audit;
 try {
   const sql=readFileSync(new URL('audit.sql',import.meta.url),'utf8');
-  audit=JSON.parse(execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq','-v','ON_ERROR_STOP=1','-v','run='+run,'-U','tomato','-d',process.env.SIMULATOR_DB ?? 'tomato'],{
+  audit=JSON.parse(production
+    ? remote('docker compose exec -T db psql -XAtq -v ON_ERROR_STOP=1 -v run='+run+' -U tomato -d tomato',
+        'BEGIN READ ONLY;\n'+sql+'\nCOMMIT;\n')
+    : execFileSync('docker',['compose','exec','-T','postgres','psql','-XAtq','-v','ON_ERROR_STOP=1','-v','run='+run,'-U','tomato','-d',process.env.SIMULATOR_DB ?? 'tomato'],{
     input:sql,encoding:'utf8',cwd:fileURLToPath(new URL('../',import.meta.url)),timeout:30000
   }));
 } catch { errors.push('Database audit failed'); }
 const bonusOk=profile!=="rush" || (audit?.accepted_pairs>0 && audit?.surge_assignments>0);
 const pass=bonusOk && !errors.length && !duplicates && done.size===count && ready===count && accepted.size===count
-  && audit?.orders===count && audit.verified===count && !audit.duplicate_orders && !audit.over_capacity
-  && !audit.live_offers && !audit.outbox && latestCreate<=120000 && elapsed<=120000;
-const report={profile,run,started,node:process.version,riders:n,capacity:2,requested:count,created:orders.size,ready,
+  && audit?.orders===count && audit.verified===count && audit.duplicate_orders===0 && audit.over_capacity===0
+  && audit.live_offers===0 && audit.outbox===0 && latestCreate<=120000 && elapsed<=120000;
+const report={origin,profile,run,started,node:process.version,riders:n,capacity:2,requested:count,created:orders.size,ready,
   assigned:accepted.size,delivered:done.size,duplicates,pings,lastCreateMs:Math.round(latestCreate),elapsedMs:elapsed,
   errors:errors.length,firstErrors:errors.slice(0,5),audit,latencyMs:Object.fromEntries(
     Object.entries(metrics).map(([k,v])=>[k,stats(v)])),pass};
