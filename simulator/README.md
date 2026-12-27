@@ -45,3 +45,13 @@ Reports appear under simulator/results with unique run IDs. No JWTs or webhook k
 If the test fails, review firstErrors, audit and server logs. Check /api/health, the webhook secret, and RabbitMQ consumers. Prior riders remain online for up to 60 seconds. Rerun in isolation if another workload overlapped. Never enable the public actor hook on a production database.
 
 Run `node simulator/summary.mjs` to compare JSON reports. Its p50, p95 and p99 columns measure READY submission through offer acceptance. The included baseline reports were measured in Cloud. Compare your laptop's results separately.
+
+## EC2 evaluation from Windows
+
+Run only on the contest deployment you administer. This creates 410 actors and up to 300 paid test orders and leaves the data in PostgreSQL. Avoid simultaneous runs. Allow a minute for any previous test riders to go offline.
+
+Use the same Windows account that already verified the SSH host key. Set TOMATO_EC2_IP to the instance's current public IPv4, TOMATO_SSH_KEY to the local PEM path and WEBHOOK_SECRET to the contest value for this process only. Run `node --test simulator/ec2-test.mjs` for an offline wiring check and `node simulator/run.mjs evaluation --ec2` for the live run. Local profiles retain their original Docker target without the flag.
+
+The runner checks SSH access to the db service before seeding, drives the public HTTPS API through Caddy and pipes the run-scoped SQL audit through SSH in a read-only transaction. No public database port is needed. The SSH host must match the EC2 instance serving tomato-live-api.duckdns.org. Clock accuracy matters for signed webhooks.
+
+Check pass, elapsedMs, errors and audit in the printed JSON report. The two-minute timer begins after actor setup and initial locations and includes client network time through final order verification. SQL auditing runs afterward. Capacity and duplicate checks cover orders in this run. A missing audit fails the run. Use the printed run ID to identify the result file.
