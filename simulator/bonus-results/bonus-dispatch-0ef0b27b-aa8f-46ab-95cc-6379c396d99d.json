@@ -1,0 +1,25 @@
+{
+  "run": "0ef0b27b-aa8f-46ab-95cc-6379c396d99d",
+  "origin": "https://tomato-live-api.duckdns.org",
+  "started": "2026-12-27T09:26:42.157Z",
+  "normal": {
+    "idleMeters": 300,
+    "busyMeters": 550,
+    "orders": [
+      "38727ca9-912a-4e23-b40a-48fd37d902d1",
+      "f8d0bb36-64c5-4c98-bf72-e6e3048672f9"
+    ],
+    "distinctRiders": 2,
+    "delivered": 2
+  },
+  "surge": {
+    "idleMeters": 1200,
+    "busyMeters": 1450,
+    "orders": [
+      "f0936523-b27a-454e-8c33-161a150fee1e",
+      "840564d5-0392-46e3-81bf-eb77f64e13d6"
+    ],
+    "distinctRiders": 1,
+    "delivered": 2
+  }
+}
